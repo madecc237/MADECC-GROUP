@@ -21,4 +21,47 @@
   body {
     @apply antialiased font-sans bg-white dark:bg-[#0D0F12] text-slate-900 dark:text-slate-200 transition-colors duration-300;
   }
+
+  /* Universal High-Contrast Form Control Typography & Visibility */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+  textarea,
+  select {
+    color: #0f172a !important; /* High-contrast Slate 900 by default */
+  }
+
+  .dark input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
+  .dark textarea,
+  .dark select {
+    color: #f8fafc !important; /* High-contrast Slate 50 in dark mode */
+  }
+
+  /* If a form input has a white or light background even inside dark containers */
+  input.bg-white, textarea.bg-white, select.bg-white,
+  input.bg-slate-50, textarea.bg-slate-50, select.bg-slate-50,
+  input.bg-slate-100, textarea.bg-slate-100, select.bg-slate-100,
+  input.bg-slate-200, textarea.bg-slate-200, select.bg-slate-200,
+  .bg-white input:not([type="checkbox"]):not([type="radio"]),
+  .bg-white textarea,
+  .bg-white select,
+  .bg-slate-50 input:not([type="checkbox"]):not([type="radio"]),
+  .bg-slate-50 textarea,
+  .bg-slate-50 select {
+    color: #0f172a !important;
+  }
+
+  /* When explicit dark mode background class is present */
+  .dark input.dark\:bg-\[\#161920\], .dark textarea.dark\:bg-\[\#161920\], .dark select.dark\:bg-\[\#161920\],
+  .dark input.dark\:bg-\[\#0D0F12\], .dark textarea.dark\:bg-\[\#0D0F12\], .dark select.dark\:bg-\[\#0D0F12\],
+  .dark input.dark\:bg-\[\#12141a\], .dark textarea.dark\:bg-\[\#12141a\], .dark select.dark\:bg-\[\#12141a\],
+  .dark input.dark\:bg-slate-900, .dark textarea.dark\:bg-slate-900, .dark select.dark\:bg-slate-900,
+  .dark input.dark\:bg-slate-800, .dark textarea.dark\:bg-slate-800, .dark select.dark\:bg-slate-800 {
+    color: #f8fafc !important;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+  .dark input::placeholder, .dark textarea::placeholder {
+    color: #64748b !important;
+  }
 }

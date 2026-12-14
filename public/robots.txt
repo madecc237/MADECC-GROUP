@@ -1,0 +1,8 @@
+# Robots.txt for KRR Group (https://krrgroup.online)
+User-agent: *
+Allow: /
+Disallow: /executive
+Disallow: /api/
+
+# Sitemap Location
+Sitemap: https://krrgroup.online/sitemap.xml

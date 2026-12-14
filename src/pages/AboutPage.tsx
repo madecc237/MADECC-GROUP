@@ -7,10 +7,10 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="pt-32 pb-20">
       <Helmet>
-        <title>About MADECC - Leading Construction Engineering & Team Legacy</title>
-        <meta name="description" content="Discover MADECC Construction's history since geotechnical inception in 2012. Learn about our veteran civil engineers, operations governance, core safety values, and modernization pillars in Yaoundé." />
-        <meta name="keywords" content="about madecc construction, corporate history civil engineering, cameroon project managers, architectural team yaounde" />
-        <link rel="canonical" href="https://madecc-construction.com/about" />
+        <title>About KRR Group - Leading Construction Engineering & Team Legacy</title>
+        <meta name="description" content="Discover KRR Group's history since geotechnical inception in 2012. Learn about our veteran civil engineers, operations governance, core safety values, and modernization pillars in Yaoundé." />
+        <meta name="keywords" content="about krr group, corporate history civil engineering, cameroon project managers, architectural team yaounde" />
+        <link rel="canonical" href="https://krrgroup.online/about" />
       </Helmet>
       <section className="container mx-auto px-6 mb-20 text-center">
         <motion.h2 
@@ -36,7 +36,7 @@ export const AboutPage: React.FC = () => {
           transition={{ delay: 0.2 }}
           className="text-lg text-slate-500 max-w-3xl mx-auto font-medium uppercase tracking-tight"
         >
-          Founded in 2012, MADECC Group has evolved from a local consulting firm into Central Africa's premier engineering and construction powerhouse.
+          Founded in 2012, KRR Group has evolved from a local consulting firm into Central Africa's premier engineering and construction powerhouse.
         </motion.p>
       </section>
 

@@ -26,9 +26,9 @@ const resources = {
         "rights": "ALL RIGHTS RESERVED."
       },
       "chat": {
-        "title": "MADECC Bot",
+        "title": "KRR Group Bot",
         "status": "Always Online",
-        "welcome": "Hello! Welcome to MADECC Group. How can we help you build your dream project today?",
+        "welcome": "Hello! Welcome to KRR Group. How can we help you build your dream project today?",
         "placeholder": "Type a message...",
         "typing": "Typing...",
         "accessGranted": "ACCESS GRANTED: Check your triage for confirmation."
@@ -36,7 +36,7 @@ const resources = {
       "blog": {
         "title": "STRUCTURAL KNOWLEDGE.",
         "subtitle": "Engineering Insights",
-        "description": "Deep dives into the technical milestones and methodologies that define the MADECC engineering signature.",
+        "description": "Deep dives into the technical milestones and methodologies that define the KRR Group engineering signature.",
         "readMore": "Read Full Audit",
         "weeklyBrief": "WEEKLY STRUCTURAL BRIEFINGS.",
         "subscribeDesc": "Subscribe to our technical digest. Zero spam, just engineering data.",
@@ -77,9 +77,9 @@ const resources = {
         "rights": "TOUS DROITS RÉSERVÉS."
       },
       "chat": {
-        "title": "MADECC Bot",
+        "title": "KRR Group Bot",
         "status": "Toujours en ligne",
-        "welcome": "Bonjour ! Bienvenue chez MADECC Group. Comment pouvons-nous vous aider aujourd'hui ?",
+        "welcome": "Bonjour ! Bienvenue chez KRR Group. Comment pouvons-nous vous aider aujourd'hui ?",
         "placeholder": "Tapez un message...",
         "typing": "En train d'écrire...",
         "accessGranted": "ACCÈS ACCORDÉ : Vérifiez votre centre de tri."
@@ -87,7 +87,7 @@ const resources = {
       "blog": {
         "title": "SAVOIR STRUCTUREL.",
         "subtitle": "Aperçus d'Ingénierie",
-        "description": "Plongées profondes dans les jalons techniques et les méthodologies qui définissent la signature MADECC.",
+        "description": "Plongées profondes dans les jalons techniques et les méthodologies qui définissent la signature KRR Group.",
         "readMore": "Lire l'Audit Complet",
         "weeklyBrief": "BREFINGS STRUCTURELS HEBDOMADAIRES.",
         "subscribeDesc": "Abonnez-vous à notre condensé technique. Zéro spam, juste des données.",

@@ -1,4 +1,4 @@
-# Security Specification - MADECC Executive Command System
+# Security Specification - KRR Executive Command System
 
 ## 1. Data Invariants
 - **Command Keys**: Must belong to an assigned role. `hashed_key` is mandatory and immutable after creation. Only valid if `revoked` is false.

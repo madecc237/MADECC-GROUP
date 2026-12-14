@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { HardHat, Ruler, TrendingUp, ShieldCheck, Factory, Home, Landmark, Building } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
 
 const services = [
   { 
@@ -58,10 +59,10 @@ export const ServicesPage: React.FC = () => {
   return (
     <div className="pt-32 pb-20">
       <Helmet>
-        <title>Engineering & Construction Services - MADECC Conglomerate</title>
-        <meta name="description" content="Explore MADECC's heavy-duty construction services: premium residential complexes, civil engineering, industrial warehouses, geotechnical surveys, and BIM modeling in Yaoundé." />
+        <title>Engineering & Construction Services - KRR Group Conglomerate</title>
+        <meta name="description" content="Explore KRR Group's heavy-duty construction services: premium residential complexes, civil engineering, industrial warehouses, geotechnical surveys, and BIM modeling in Yaoundé." />
         <meta name="keywords" content="construction services cameroon, geotechnical structural audits, concrete pouring specialists yaounde, infrastructure builders africa" />
-        <link rel="canonical" href="https://madecc-construction.com/services" />
+        <link rel="canonical" href="https://krrgroup.online/services" />
       </Helmet>
       <section className="container mx-auto px-6 mb-20">
         <motion.div 
@@ -143,7 +144,7 @@ export const ServicesPage: React.FC = () => {
             <div className="p-10 bg-slate-900 text-white rounded-[2.5rem] border border-slate-800 shadow-2xl space-y-8">
               <h4 className="text-xl font-black uppercase tracking-tight text-[#F26A36]">Standard Concrete Strength Classes</h4>
               <p className="text-xs text-slate-400 leading-loose font-medium uppercase tracking-tight">
-                MADECC Group maintains absolute control over concrete aggregate grading, water-cement ratios, and additive mixtures to ensure optimal compressive strengths. Below is our baseline classification grid enforced across yaoundé and Douala field operations:
+                KRR Group maintains absolute control over concrete aggregate grading, water-cement ratios, and additive mixtures to ensure optimal compressive strengths. Below is our baseline classification grid enforced across Yaoundé and Douala field operations:
               </p>
               <table className="w-full text-left text-[10px] font-bold uppercase tracking-widest border-collapse">
                 <thead>
@@ -191,12 +192,12 @@ export const ServicesPage: React.FC = () => {
             READY TO <br /> BASELINE YOUR SITE?
           </h3>
           <div className="flex gap-4">
-            <button className="px-10 py-5 bg-white text-[#F26A36] font-black uppercase tracking-widest rounded-xl shadow-2xl shadow-black/20 hover:scale-105 transition-all">
+            <Link to="/contact" className="px-10 py-5 bg-white text-[#F26A36] font-black uppercase tracking-widest rounded-xl shadow-2xl shadow-black/20 hover:scale-105 transition-all text-center inline-block">
               Request Quote
-            </button>
-            <button className="px-10 py-5 bg-black text-white font-black uppercase tracking-widest rounded-xl hover:bg-slate-900 transition-all">
+            </Link>
+            <Link to="/portfolio" className="px-10 py-5 bg-black text-white font-black uppercase tracking-widest rounded-xl hover:bg-slate-900 transition-all text-center inline-block">
               Case Studies
-            </button>
+            </Link>
           </div>
         </div>
       </section>

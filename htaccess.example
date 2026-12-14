@@ -1,15 +1,32 @@
 # Apache Rewrite Rules for React Single Page Application (SPA)
-# Place this file inside your cPanel public_html (or root directory of your static domain) as ".htaccess"
+# Rename this file to ".htaccess" inside your cPanel public_html (or subfolder)
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  
-  # If the requested filename exists as a real file or directory, serve it directly
-  RewriteCond %{REQUEST_FILENAME} -f [OR]
-  RewriteCond %{REQUEST_FILENAME} -d
-  RewriteRule ^ - [L]
-  
-  # For any other requested path, rewrite to your SPA's entry point (index.html)
+
+  # Force HTTPS in production (uncomment if SSL certificate is active on domain)
+  # RewriteCond %{HTTPS} !=on
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Do NOT hijack WordPress system URLs if installed alongside WordPress
+  RewriteCond %{REQUEST_URI} !^/(wp-admin|wp-login\.php|wp-content|wp-includes|wp-json|xmlrpc\.php)
+
+  # Do NOT rewrite existing physical files, directories, or Node.js /api endpoints
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_URI} !^/api
+
+  # Fallback all SPA client routes (/school, /admissions, /developers, /MADECC-TERMINAL) to index.html
   RewriteRule ^ index.html [L]
+</IfModule>
+
+# Browser asset caching for crisp speed
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
 </IfModule>

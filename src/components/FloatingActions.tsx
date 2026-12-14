@@ -1,22 +1,25 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageSquare, Phone, X, Send } from 'lucide-react';
+import { MessageSquare, Phone, X, Send, Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useBrand } from '../context/BrandContext';
+import { apiFetch } from '../lib/apiClient';
 
 export const FloatingActions: React.FC = () => {
   const { t } = useTranslation();
+  const { brand } = useBrand();
   const [isChatOpen, setIsChatOpen] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [messages, setMessages] = React.useState([
-    { id: 1, text: t('chat.welcome'), sender: 'bot' }
+    { id: 1, text: brand.aiWelcomeMessage || t('chat.welcome'), sender: 'bot' }
   ]);
   const [isTyping, setIsTyping] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
-    // Reset welcome message on language change
-    setMessages([{ id: 1, text: t('chat.welcome'), sender: 'bot' }]);
-  }, [t]);
+    // Reset welcome message on language or brand change
+    setMessages([{ id: 1, text: brand.aiWelcomeMessage || t('chat.welcome'), sender: 'bot' }]);
+  }, [brand.aiWelcomeMessage, t]);
 
   React.useEffect(() => {
     if (scrollRef.current) {
@@ -42,27 +45,33 @@ export const FloatingActions: React.FC = () => {
           parts: [{ text: m.text }]
         }));
 
-      const response = await fetch("/api/chat", {
+      const response = await apiFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMessage.text, history }),
+        body: JSON.stringify({ 
+          message: userMessage.text, 
+          history,
+          systemInstruction: brand.aiSystemInstruction
+        }),
       });
 
-      if (!response.ok) throw new Error("Failed to reach MADECC triage.");
+      if (!response.ok) throw new Error(`Failed to reach ${brand.companyName} triage.`);
 
       const data = await response.json();
       setMessages(prev => [...prev, { id: Date.now() + 1, text: data.text, sender: 'bot' }]);
     } catch (error) {
-      console.error("Chat Error:", error);
+      console.error(error);
       setMessages(prev => [...prev, { 
         id: Date.now() + 1, 
-        text: "System Alert: Local uplink disrupted. Please contact madecccons@gmail.com directly.", 
+        text: `Our engineers are currently reviewing field telemetry. Please leave your contact details or call us directly at ${brand.phone1}.`, 
         sender: 'bot' 
       }]);
     } finally {
       setIsTyping(false);
     }
   };
+
+  const whatsappLink = brand.whatsappUrl || (brand.whatsappNumber ? `https://wa.me/${brand.whatsappNumber.replace(/[^0-9]/g, '')}` : 'https://wa.me/237677892104');
 
   return (
     <div className="fixed bottom-6 right-6 flex flex-col items-end gap-4 z-50">
@@ -75,15 +84,20 @@ export const FloatingActions: React.FC = () => {
             exit={{ opacity: 0, scale: 0.9, y: 20, filter: 'blur(10px)' }}
             className="w-80 sm:w-96 bg-white dark:bg-[#161920] rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.2)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-slate-200 dark:border-[#262B37] overflow-hidden mb-2 flex flex-col h-[500px]"
           >
-            <div className="bg-[#F26A36] p-6 text-white shrink-0">
+            <div 
+              className="p-6 text-white shrink-0 shadow-md"
+              style={{ backgroundColor: brand.primaryColor }}
+            >
               <div className="flex justify-between items-center mb-1">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center font-black text-xl">M</div>
+                  <div className="w-10 h-10 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center font-black text-lg">
+                    {brand.shortName ? brand.shortName[0] : 'A'}
+                  </div>
                   <div>
-                    <p className="text-sm font-black uppercase tracking-widest">{t('chat.title') || 'MADECC AGENT'}</p>
-                    <p className="text-[9px] font-bold opacity-80 flex items-center gap-1 uppercase tracking-tighter">
-                      <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span>
-                      {t('chat.status') || 'ORBITAL NEURAL LINK ACTIVE'}
+                    <p className="text-sm font-black uppercase tracking-widest">{brand.aiAssistantName || `${brand.shortName} AGENT`}</p>
+                    <p className="text-[9px] font-bold opacity-90 flex items-center gap-1 uppercase tracking-tighter">
+                      <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+                      {brand.aiAssistantTitle || 'AI STRUCTURAL ENGINE ONLINE'}
                     </p>
                   </div>
                 </div>
@@ -107,11 +121,14 @@ export const FloatingActions: React.FC = () => {
                   key={msg.id} 
                   className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div className={`p-4 rounded-2xl max-w-[85%] font-bold leading-relaxed shadow-sm ${
-                    msg.sender === 'user' 
-                      ? 'bg-[#F26A36] text-white rounded-tr-none' 
-                      : 'bg-white dark:bg-[#161920] text-slate-800 dark:text-slate-200 rounded-tl-none border border-slate-200 dark:border-[#262B37]'
-                  }`}>
+                  <div 
+                    className={`p-4 rounded-2xl max-w-[85%] font-bold leading-relaxed shadow-sm ${
+                      msg.sender === 'user' 
+                        ? 'text-white rounded-tr-none' 
+                        : 'bg-white dark:bg-[#161920] text-slate-800 dark:text-slate-200 rounded-tl-none border border-slate-200 dark:border-[#262B37]'
+                    }`}
+                    style={msg.sender === 'user' ? { backgroundColor: brand.primaryColor } : {}}
+                  >
                     {msg.text}
                   </div>
                 </motion.div>
@@ -119,9 +136,9 @@ export const FloatingActions: React.FC = () => {
               {isTyping && (
                 <div className="flex justify-start">
                   <div className="bg-white dark:bg-[#161920] p-4 rounded-2xl rounded-tl-none border border-slate-200 dark:border-[#262B37] flex gap-1.5 items-center">
-                    <span className="w-1.5 h-1.5 bg-[#F26A36] rounded-full animate-bounce"></span>
-                    <span className="w-1.5 h-1.5 bg-[#F26A36] rounded-full animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-1.5 h-1.5 bg-[#F26A36] rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                    <span className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ backgroundColor: brand.primaryColor }}></span>
+                    <span className="w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:0.2s]" style={{ backgroundColor: brand.primaryColor }}></span>
+                    <span className="w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:0.4s]" style={{ backgroundColor: brand.primaryColor }}></span>
                   </div>
                 </div>
               )}
@@ -133,13 +150,14 @@ export const FloatingActions: React.FC = () => {
                   type="text" 
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder={t('chat.placeholder') || 'Type a message...'} 
+                  placeholder={t('chat.placeholder') || 'Type your inquiry...'} 
                   className="flex-1 text-xs px-3 py-2 focus:outline-none bg-transparent dark:text-white"
                 />
                 <button 
                   type="submit"
                   disabled={!message.trim() || isTyping}
-                  className="bg-[#F26A36] text-white p-2.5 rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg disabled:opacity-50 disabled:grayscale"
+                  className="text-white p-2.5 rounded-xl hover:scale-105 active:scale-95 transition-all shadow-lg disabled:opacity-50 disabled:grayscale"
+                  style={{ backgroundColor: brand.primaryColor }}
                 >
                   <Send size={16} />
                 </button>
@@ -154,10 +172,11 @@ export const FloatingActions: React.FC = () => {
         <motion.a 
           whileHover={{ scale: 1.1, x: -5 }}
           whileTap={{ scale: 0.9 }}
-          href="https://wa.me/237683316486"
+          href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
           className="w-12 h-12 bg-green-500 text-white rounded-2xl flex items-center justify-center shadow-lg hover:bg-green-600 transition-all group overflow-hidden"
+          title="Direct WhatsApp Dispatch"
         >
           <motion.div initial={false} whileHover={{ rotate: 12 }}>
             <MessageSquare size={20} />
@@ -169,19 +188,20 @@ export const FloatingActions: React.FC = () => {
           whileHover={{ scale: 1.1, x: -5 }}
           whileTap={{ scale: 0.9 }}
           onClick={() => setIsChatOpen(!isChatOpen)}
-          className={`w-14 h-14 rounded-[1.5rem] flex items-center justify-center shadow-2xl transition-all relative ${
-            isChatOpen ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 md:rotate-90' : 'bg-[#F26A36] text-white'
+          className={`w-14 h-14 rounded-[1.5rem] flex items-center justify-center shadow-2xl transition-all relative text-white ${
+            isChatOpen ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 md:rotate-90' : ''
           }`}
+          style={!isChatOpen ? { backgroundColor: brand.primaryColor } : {}}
+          title={brand.aiAssistantName}
         >
           {isChatOpen ? <X size={24} /> : (
             <>
-              <div className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full border-2 border-white dark:border-[#0D0F12] animate-pulse" title="AI Assistant Online"></div>
-              <div className="font-black text-xl">M</div>
+              <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white dark:border-[#0D0F12] animate-pulse" title="AI Assistant Online"></div>
+              <Bot size={24} />
             </>
           )}
         </motion.button>
       </div>
     </div>
   );
-
 };

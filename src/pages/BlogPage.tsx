@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Calendar, User, ArrowRight, ShieldCheck, X, Plus, Edit2, Upload, Trash2, Camera } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { db } from '../services/firebase';
+import { uploadMediaFile } from '../services/mediaService';
 import { collection, query, orderBy, onSnapshot, addDoc, updateDoc, doc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { Helmet } from 'react-helmet-async';
 
@@ -11,10 +12,10 @@ const DEFAULT_POSTS = [
     id: "default-1",
     title: "Digital Twins in Central African Construction: Real-Time Structural Mapping",
     category: "Innovation",
-    author: "MADECC Technical Board",
+    author: "KRR Technical Board",
     date: "May 25, 2026",
     img: "https://images.unsplash.com/photo-1581094751156-4d2621743048?auto=format&fit=crop&q=80&w=800",
-    content: "As metropolitan hubs like Yaoundé and Douala undergo unprecedented high-modernity expansions, the structural engineering sector faces critical geological and scale challenges. Traditional static drafting has reached its limit; today, the implementation of Digital Twins powered by Building Information Modeling (BIM) is reorganizing how infrastructure assets are designed, executed, and monitored for multi-decade longevity.\n\nMADECC Group stands at the forefront of this digital transition in Cameroon. By constructing precise coordinate-based digital replicas of our skyscrapers (such as the Bastos Residential Complex and the Maritime Executive Tower), our civil and structural engineers simulate active physical stress curves, thermal expansion indexes, and subterranean moisture migrations before heavy machinery ever touches the soil.\n\nDuring the concrete casting phase, specialized sensors embedded directly within the cured foundations feed back vital hydration datasets. These streams map out localized thermal deltas, enabling our digital command center to verify structural hardening and prevent micro-fissure configurations. This digital-twin feedback loop increases structural reliability by 24% and delivers a definitive mathematical baseline for external technical control bureaus (such as Labogen and ministerial aggregates) to inspect site progress safely."
+    content: "As metropolitan hubs like Yaoundé and Douala undergo unprecedented high-modernity expansions, the structural engineering sector faces critical geological and scale challenges. Traditional static drafting has reached its limit; today, the implementation of Digital Twins powered by Building Information Modeling (BIM) is reorganizing how infrastructure assets are designed, executed, and monitored for multi-decade longevity.\n\nKRR Group stands at the forefront of this digital transition in Cameroon. By constructing precise coordinate-based digital replicas of our skyscrapers (such as the Bastos Residential Complex and the Maritime Executive Tower), our civil and structural engineers simulate active physical stress curves, thermal expansion indexes, and subterranean moisture migrations before heavy machinery ever touches the soil.\n\nDuring the concrete casting phase, specialized sensors embedded directly within the cured foundations feed back vital hydration datasets. These streams map out localized thermal deltas, enabling our digital command center to verify structural hardening and prevent micro-fissure configurations. This digital-twin feedback loop increases structural reliability by 24% and delivers a definitive mathematical baseline for external technical control bureaus (such as Labogen and ministerial aggregates) to inspect site progress safely."
   },
   {
     id: "default-2",
@@ -23,7 +24,7 @@ const DEFAULT_POSTS = [
     author: "Dr. Marc-Antoine Dembélé",
     date: "April 18, 2026",
     img: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&q=80&w=800",
-    content: "Designing reinforced concrete structures in tropical and clay-rich soil environments requires strict compliance with high-tolerance safety margins. While historical projects in Cameroon relied on classical French BAEL models, modern engineering demands the rigorous precision of Eurocode 2 (EN 1992-1-1) for designing structural slabs, load-bearing core columns, and subterranean retaining walls.\n\nAt MADECC Group, Eurocode 2 compliance begins with structural rebar mapping and exact concrete coverage allocation. Tropical climates exhibit elevated relative humidity, which accelerates carbonation depths in cured concrete. Without proper coverage, atmospheric moisture can breach the concrete matrix, leading to electrochemical rebar oxidation (corrosion) and eventual structural spalling.\n\nTo mitigate these risks, our senior design team implements a minimum nominal concrete cover (Cnom) of 45mm to 50mm for all underground pile caps and structural grades. Furthermore, we mandate the use of high-yield carbon-steel rebars paired with meticulously calculated stirrup spacing to withstand dynamic seismic shearing. This systematic focus on nominal coverage, compressive strength classes (utilizing standard C30/37 structural mixes), and robust rebar configurations ensures that our buildings possess a minimum hundred-year structural life span, remaining immune to regional climate stress."
+    content: "Designing reinforced concrete structures in tropical and clay-rich soil environments requires strict compliance with high-tolerance safety margins. While historical projects in Cameroon relied on classical French BAEL models, modern engineering demands the rigorous precision of Eurocode 2 (EN 1992-1-1) for designing structural slabs, load-bearing core columns, and subterranean retaining walls.\n\nAt KRR Group, Eurocode 2 compliance begins with structural rebar mapping and exact concrete coverage allocation. Tropical climates exhibit elevated relative humidity, which accelerates carbonation depths in cured concrete. Without proper coverage, atmospheric moisture can breach the concrete matrix, leading to electrochemical rebar oxidation (corrosion) and eventual structural spalling.\n\nTo mitigate these risks, our senior design team implements a minimum nominal concrete cover (Cnom) of 45mm to 50mm for all underground pile caps and structural grades. Furthermore, we mandate the use of high-yield carbon-steel rebars paired with meticulously calculated stirrup spacing to withstand dynamic seismic shearing. This systematic focus on nominal coverage, compressive strength classes (utilizing standard C30/37 structural mixes), and robust rebar configurations ensures that our buildings possess a minimum hundred-year structural life span, remaining immune to regional climate stress."
   },
   {
     id: "default-3",
@@ -32,7 +33,7 @@ const DEFAULT_POSTS = [
     author: "Eng. Estelle Kamdem",
     date: "March 11, 2026",
     img: "https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&q=80&w=800",
-    content: "Soil mechanics represent the literal foundation of physical civil engineering. In Yaoundé, the topographical variety of rolling granite hills flanked by clay-dominant lowlands presents substantial challenges for foundation engineers. Saturated clay terrains exhibit extreme volumetric changes—welling during tropical wet seasons and contracting dramatically in dry seasons—resulting in differential structural settling if foundations are improperly designed.\n\nTo secure structures against these shifting subsurface layers, MADECC Group employs advanced geotechnical modeling as the primary gatekeeper of site work. Our diagnostic protocol begins with deep core boring to extract geological strata samples up to 35 meters below ground level. Then, dynamic cone penetration tests (DCPT) are run on-site to map subterranean bearing capacities (kPa).\n\nFor high-rise developments located in variable geologies, classical shallow spread footings are entirely bypassed in favor of deep structural foundations. We construct cast-in-place friction piles locked directly into subterranean stable granite bedrock, connected via rigid concrete grade beams. For intermediate heights, multi-axial reinforced raft foundations are laid to distribute overall building gravity uniformly, eliminating the risk of tilted settlement and preserving structural equilibrium for decades."
+    content: "Soil mechanics represent the literal foundation of physical civil engineering. In Yaoundé, the topographical variety of rolling granite hills flanked by clay-dominant lowlands presents substantial challenges for foundation engineers. Saturated clay terrains exhibit extreme volumetric changes—welling during tropical wet seasons and contracting dramatically in dry seasons—resulting in differential structural settling if foundations are improperly designed.\n\nTo secure structures against these shifting subsurface layers, KRR Group employs advanced geotechnical modeling as the primary gatekeeper of site work. Our diagnostic protocol begins with deep core boring to extract geological strata samples up to 35 meters below ground level. Then, dynamic cone penetration tests (DCPT) are run on-site to map subterranean bearing capacities (kPa).\n\nFor high-rise developments located in variable geologies, classical shallow spread footings are entirely bypassed in favor of deep structural foundations. We construct cast-in-place friction piles locked directly into subterranean stable granite bedrock, connected via rigid concrete grade beams. For intermediate heights, multi-axial reinforced raft foundations are laid to distribute overall building gravity uniformly, eliminating the risk of tilted settlement and preserving structural equilibrium for decades."
   }
 ];
 
@@ -51,66 +52,92 @@ export const BlogPage: React.FC = () => {
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
+  // Loading & uploading states
+  const [uploadingImage, setUploadingImage] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState<'idle' | 'saving' | 'published' | 'error'>('idle');
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+
   React.useEffect(() => {
     // Check if user is authorized via session storage or similar
-    // Since App.tsx manages state, but BlogPage is in PublicLayout, we might need to check if they have a key
-    const hasKey = localStorage.getItem('madecc_session_key');
+    const hasKey = localStorage.getItem('krr_session_key') || localStorage.getItem('madecc_session_key');
     if (hasKey) setIsAdmin(true);
 
-    const q = query(collection(db, 'web_posts'), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, 'civilInsights'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const postsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setPosts(postsData.length > 0 ? postsData : DEFAULT_POSTS);
+      setLoading(false);
+    }, (error) => {
+      console.error("Failed to stream civilInsights: ", error);
       setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setImagePreview(reader.result as string);
-        setEditForm({ ...editForm, img: reader.result as string });
-      };
-      reader.readAsDataURL(file);
+      setUploadingImage(true);
+      setSaveError(null);
+      try {
+        const downloadUrl = await uploadMediaFile(file, file.name, 'Content Editor (BlogPage)');
+        setImagePreview(downloadUrl);
+        setEditForm((prev: any) => ({ ...prev, img: downloadUrl }));
+      } catch (err: any) {
+        console.error('Storage upload failed:', err);
+        setSaveError(`Upload fail: ${err.message || err}`);
+        alert(`Storage upload failure: ${err.message || err}`);
+      } finally {
+        setUploadingImage(false);
+      }
     }
   };
 
   const savePost = async () => {
     if (!editForm.title || !editForm.content) return alert('Protocol Error: Incomplete manifest.');
     
+    setSaveStatus('saving');
+    setSaveError(null);
     try {
       const payload = {
-        ...editForm,
+        title: editForm.title,
+        content: editForm.content,
+        author: editForm.author || 'KRR Executive Board',
+        category: editForm.category || 'Innovation',
+        img: editForm.img || '',
+        seoTags: editForm.title.toLowerCase().replace(/\s+/g, '-'),
         updatedAt: serverTimestamp(),
       };
 
       if (editForm.id) {
-        await updateDoc(doc(db, 'web_posts', editForm.id), payload);
+        await updateDoc(doc(db, 'civilInsights', editForm.id), payload);
       } else {
-        await addDoc(collection(db, 'web_posts'), {
+        await addDoc(collection(db, 'civilInsights'), {
           ...payload,
           createdAt: serverTimestamp(),
-          author: editForm.author || 'MADECC Executive',
         });
       }
+      setSaveStatus('published');
       setIsEditing(false);
       setEditForm({ title: '', content: '', author: '', category: 'Innovation', img: '' });
       setImagePreview(null);
-    } catch (err) {
-      console.error('Failed to save post:', err);
+      setTimeout(() => setSaveStatus('idle'), 3000);
+    } catch (err: any) {
+      console.error('Firestore write failed:', err);
+      setSaveStatus('error');
+      setSaveError(`Firestore failure: ${err.message || err}`);
+      alert(`Firestore publication failed: ${err.message || err}`);
     }
   };
 
   const deletePost = async (id: string) => {
     if (window.confirm('Are you sure you want to purge this record from public access?')) {
       try {
-        await deleteDoc(doc(db, 'web_posts', id));
-      } catch (err) {
+        await deleteDoc(doc(db, 'civilInsights', id));
+      } catch (err: any) {
         console.error('Purge failed:', err);
+        alert(`Deletion failure: ${err.message || err}`);
       }
     }
   };
@@ -127,10 +154,10 @@ export const BlogPage: React.FC = () => {
   return (
     <div className="pt-32 pb-20 relative">
       <Helmet>
-        <title>MADECC Construction Blog - Built Intelligence & Civil Engineering Insights</title>
-        <meta name="description" content="Stay updated with the latest trends in civil engineering, digital twins, architectural simulation, and BIM workflows across Africa. Articles curated by MADECC's technical operations boards." />
+        <title>KRR Group Construction Blog - Built Intelligence & Civil Engineering Insights</title>
+        <meta name="description" content="Stay updated with the latest trends in civil engineering, digital twins, architectural simulation, and BIM workflows across Africa. Articles curated by KRR Group's technical operations boards." />
         <meta name="keywords" content="construction blogging, engineering innovations cameroon, digital twins infrastructure, bim models africa" />
-        <link rel="canonical" href="https://madecc-construction.com/blog" />
+        <link rel="canonical" href="https://krrgroup.online/blog" />
       </Helmet>
       <AnimatePresence>
         {isEditing && (
@@ -186,10 +213,15 @@ export const BlogPage: React.FC = () => {
                       {imagePreview && <button onClick={() => { setImagePreview(null); setEditForm({...editForm, img: ''}); }} className="text-[#F26A36] hover:underline">Purge Image</button>}
                     </label>
                     <div 
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => !uploadingImage && fileInputRef.current?.click()}
                       className="h-[124px] border-2 border-dashed border-[#262B37] rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:border-[#F26A36]/50 transition-all relative overflow-hidden group"
                     >
-                      {imagePreview || editForm.img ? (
+                      {uploadingImage ? (
+                        <div className="flex flex-col items-center justify-center space-y-2">
+                          <div className="w-6 h-6 border-2 border-[#F26A36] border-t-transparent rounded-full animate-spin"></div>
+                          <span className="text-[8px] font-black uppercase text-[#F26A36] tracking-widest animate-pulse">Uploading to Storage...</span>
+                        </div>
+                      ) : imagePreview || editForm.img ? (
                         <img src={imagePreview || editForm.img} alt="Preview" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                       ) : (
                         <>
@@ -203,10 +235,17 @@ export const BlogPage: React.FC = () => {
                         onChange={handleImageChange} 
                         className="hidden" 
                         accept="image/*" 
+                        disabled={uploadingImage}
                       />
                     </div>
                   </div>
                </div>
+
+               {saveError && (
+                 <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-500 text-xs rounded-xl font-bold uppercase tracking-tight">
+                   {saveError}
+                 </div>
+               )}
 
                <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-slate-500">Technical Briefing (Content)</label>
@@ -222,12 +261,23 @@ export const BlogPage: React.FC = () => {
                <div className="flex gap-4">
                   <button 
                     onClick={savePost}
-                    className="flex-1 py-4 bg-[#F26A36] text-white text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-[#F26A36]/20 transition-all hover:scale-[1.02]"
+                    disabled={uploadingImage || saveStatus === 'saving'}
+                    className="flex-1 py-4 bg-[#F26A36] text-white text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-xl shadow-[#F26A36]/20 transition-all hover:scale-[1.02] disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    Commit to Public Chain
+                    {saveStatus === 'saving' ? (
+                      <>
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        Saving to Chain...
+                      </>
+                    ) : saveStatus === 'published' ? (
+                      '✓ Published Successfully'
+                    ) : (
+                      'Commit to Public Chain'
+                    )}
                   </button>
                   <button 
                     onClick={() => setIsEditing(false)}
+                    disabled={saveStatus === 'saving'}
                     className="px-8 py-4 bg-white/5 text-white text-[10px] font-black uppercase tracking-widest rounded-2xl border border-[#262B37] hover:bg-white/10"
                   >
                     Abort
@@ -280,9 +330,9 @@ export const BlogPage: React.FC = () => {
                     <p className="whitespace-pre-wrap">{selectedPost.content}</p>
                   ) : (
                     <p>
-                      This technical briefing is currently under classification. Our structural signature requires deep dives into {selectedPost.category?.toLowerCase() || 'engineering'} methodologies that are proprietary to MADECC. 
+                      This technical briefing is currently under classification. Our structural signature requires deep dives into {selectedPost.category?.toLowerCase() || 'engineering'} methodologies that are proprietary to KRR GROUP. 
                       <br /><br />
-                      To request the full 45-page PDF audit including stress-test data and BIM models, please coordinate with our communications triage at <span className="text-[#F26A36]">madecccons@gmail.com</span> with reference "AUDIT-{selectedPost.id}-2026".
+                      To request the full 45-page PDF audit including stress-test data and BIM models, please coordinate with our communications triage at <span className="text-[#F26A36]">kreboya603@gmail.com / notifications@krrgroup.online</span> with reference "AUDIT-{selectedPost.id}-2026".
                     </p>
                   )}
                 </div>
@@ -422,7 +472,7 @@ export const BlogPage: React.FC = () => {
                  value={email}
                  onChange={(e) => setEmail(e.target.value)}
                  required
-                 placeholder="ADMIN@MADECC.COM" 
+                 placeholder="ENGINEER@KRRGROUP.COM" 
                  className="px-8 py-5 bg-white dark:bg-[#0D0F12] border border-slate-200 dark:border-[#262B37] rounded-2xl text-xs font-black uppercase tracking-widest focus:outline-none focus:border-[#F26A36]" 
                />
                <button 

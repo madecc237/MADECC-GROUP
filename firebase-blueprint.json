@@ -58,6 +58,70 @@
         "threat_level": { "type": "string" },
         "access_status": { "type": "string" }
       }
+    },
+    "CivilInsight": {
+      "title": "Civil Insight Article",
+      "description": "Public post or news item authored by editors",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "author": { "type": "string" },
+        "category": { "type": "string" },
+        "img": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "seoTags": { "type": "string" }
+      },
+      "required": ["title", "content", "author", "createdAt"]
+    },
+    "ProjectUpdate": {
+      "title": "Project Yard Update",
+      "description": "Physical site configuration and milestone portfolio updates",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "img": { "type": "string" },
+        "lead": { "type": "string" },
+        "duration": { "type": "string" },
+        "volume": { "type": "string" },
+        "steel": { "type": "string" },
+        "specs": { "type": "string" },
+        "status": { "type": "string" },
+        "progress": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "location", "category", "img", "lead", "specs"]
+    },
+    "MediaLibraryItem": {
+      "title": "Media Item Metadata",
+      "description": "Metadata for files uploaded to Firebase Storage",
+      "type": "object",
+      "properties": {
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "uploadedAt": { "type": "string", "format": "date-time" },
+        "size": { "type": "integer" }
+      },
+      "required": ["fileName", "fileType", "downloadUrl", "uploadedBy", "uploadedAt"]
+    },
+    "SiteContent": {
+      "title": "Site Content Blocks",
+      "description": "Customizable homepage sections and texts",
+      "type": "object",
+      "properties": {
+        "sectionName": { "type": "string" },
+        "contentData": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["sectionName", "contentData"]
     }
   },
   "firestore": {
@@ -66,6 +130,10 @@
     "projects": { "schema": "Project", "description": "Active construction sites" },
     "security_logs": { "schema": "SecurityLog", "description": "System security audit logs" },
     "employees": { "schema": "Employee", "description": "Staff and executive directory" },
-    "security_metrics": { "schema": "SecurityMetric", "description": "System health and threat metrics" }
+    "security_metrics": { "schema": "SecurityMetric", "description": "System health and threat metrics" },
+    "civilInsights": { "schema": "CivilInsight", "description": "Civil engineering news and insight articles" },
+    "projectUpdates": { "schema": "ProjectUpdate", "description": "Construction site project yard progress updates" },
+    "mediaLibrary": { "schema": "MediaLibraryItem", "description": "Uploaded media items metadata" },
+    "siteContent": { "schema": "SiteContent", "description": "General website landing page content blocks" }
   }
 }

@@ -2,8 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Phone, MapPin, Send, MessageSquare, ExternalLink, Loader2, CheckCircle2 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+import { AntiRobotEquationTerms } from '../components/AntiRobotEquationTerms';
+import { submitFormWithNotification } from '../services/api';
+import { useBrand } from '../context/BrandContext';
 
 export const ContactPage: React.FC = () => {
+  const { brand } = useBrand();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -18,37 +22,40 @@ export const ContactPage: React.FC = () => {
     message: ''
   });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [isVerified, setIsVerified] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isVerified) {
+      alert(`Security Verification Required: Please solve the equation and agree to ${brand.companyName} TERMS.`);
+      return;
+    }
     setStatus('loading');
     
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+      await submitFormWithNotification('/api/contact', 'inquiries', {
+        ...formData,
+        antiRobotPassed: true,
+        termsAgreed: true,
+        source: 'Contact Page Direct Form'
       });
 
-      if (response.ok) {
-        setStatus('success');
-        setFormData({
-          name: '',
-          email: '',
-          phone: '',
-          company: '',
-          serviceType: 'Structural Design',
-          budget: '$250K - $1M',
-          location: '',
-          timeline: '1-3 Months',
-          estimatedArea: '500',
-          materialsOption: 'Reinforced Concrete Column Structure',
-          message: ''
-        });
-      } else {
-        setStatus('error');
-      }
+      setStatus('success');
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        company: '',
+        serviceType: 'Structural Design',
+        budget: '$250K - $1M',
+        location: '',
+        timeline: '1-3 Months',
+        estimatedArea: '500',
+        materialsOption: 'Reinforced Concrete Column Structure',
+        message: ''
+      });
     } catch (err) {
+      console.error(err);
       setStatus('error');
     }
   };
@@ -56,10 +63,9 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="pt-32 pb-20 px-6 font-sans">
       <Helmet>
-        <title>Contact MADECC Construction - Site Tender & Proposal Request</title>
-        <meta name="description" content="Connect with MADECC Construction's operational field offices in Yaoundé, Bastos. Request bids, submit tenders, or consult with our structural analysts." />
-        <meta name="keywords" content="contact madecc, submit construction tender, request structural quote, building contractors yaounde" />
-        <link rel="canonical" href="https://madecc-construction.com/contact" />
+        <title>{`Contact ${brand.companyName} - Tender & Proposal Request | ${brand.city}`}</title>
+        <meta name="description" content={`Connect with ${brand.companyName}'s operational field offices in ${brand.city}, ${brand.country}. Request bids, submit tenders, or consult with our structural analysts.`} />
+        <meta name="keywords" content={`contact ${brand.companyName}, submit construction tender, request quote, ${brand.city} contractors, ${brand.country}`} />
       </Helmet>
       <div className="container mx-auto">
         <motion.div 
@@ -69,10 +75,10 @@ export const ContactPage: React.FC = () => {
         >
           <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-slate-900 dark:text-white leading-[0.9] mb-8 uppercase">
             CONNECT WITH <br />
-            <span className="text-[#F26A36]">OPERATIONS.</span>
+            <span style={{ color: brand.primaryColor }}>OPERATIONS.</span>
           </h1>
           <p className="text-lg text-slate-500 dark:text-slate-400 font-bold uppercase tracking-tight max-w-xl">
-            Established field offices in Yaoundé. Secure communication lines open 24/7 for project evaluations and technical consultations.
+            Established field offices in {brand.city}, {brand.country}. Secure communication lines open 24/7 for project evaluations and technical consultations.
           </p>
         </motion.div>
 
@@ -88,7 +94,7 @@ export const ContactPage: React.FC = () => {
                   <CheckCircle2 size={40} />
                 </div>
                 <h3 className="text-3xl font-black text-emerald-900 dark:text-emerald-400 uppercase tracking-tighter">Transmission Successful</h3>
-                <p className="text-emerald-700 dark:text-emerald-500 font-medium uppercase tracking-tight">Our operations team will review your construction requirements, evaluate structural parameters, and respond with a preliminary proposal within 24 hours.</p>
+                <p className="text-emerald-700 dark:text-emerald-500 font-medium uppercase tracking-tight">Our operations team at {brand.companyName} will review your project parameters and respond with a preliminary proposal within 24 hours.</p>
                 <button 
                   onClick={() => setStatus('idle')}
                   className="px-8 py-4 bg-emerald-500 text-white font-black uppercase tracking-widest rounded-xl hover:bg-emerald-600 transition-all"
@@ -106,7 +112,7 @@ export const ContactPage: React.FC = () => {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       type="text" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none transition-all text-slate-900 dark:text-white" 
                       placeholder="John Doe" 
                     />
                   </div>
@@ -117,7 +123,7 @@ export const ContactPage: React.FC = () => {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       type="email" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none transition-all text-slate-900 dark:text-white" 
                       placeholder="john@company.com" 
                     />
                   </div>
@@ -131,8 +137,8 @@ export const ContactPage: React.FC = () => {
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       type="tel" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
-                      placeholder="+237 6XX XX XX XX" 
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none transition-all text-slate-900 dark:text-white" 
+                      placeholder={brand.phone1} 
                     />
                   </div>
                   <div className="space-y-2">
@@ -141,111 +147,65 @@ export const ContactPage: React.FC = () => {
                       value={formData.company}
                       onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                       type="text" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
-                      placeholder="e.g., MADECC Capital" 
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none transition-all text-slate-900 dark:text-white" 
+                      placeholder="e.g., Apex Capital" 
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Service Required</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Service Category</label>
                     <select 
                       value={formData.serviceType}
                       onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none text-slate-900 dark:text-white"
                     >
-                      <option value="Structural Design">Structural Design & Audit</option>
-                      <option value="Civil Engineering">Civil Engineering & Bridges</option>
-                      <option value="Industrial Construction">Industrial & Warehousing</option>
-                      <option value="Residential Development">Residential High-Rise</option>
-                      <option value="BIM & Clash Detection">BIM Modeling & Simulation</option>
+                      <option value="Structural Design">Structural Design & Engineering</option>
+                      <option value="Skyscraper Foundation">High-Rise Foundation & Piling</option>
+                      <option value="Industrial Complexes">Industrial Logistics & EPC</option>
+                      <option value="Civil Infrastructure">Civil Infrastructure & Bridges</option>
+                      <option value="Turnkey Construction">Turnkey Commercial Development</option>
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Estimated Project Budget</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Estimated Budget Range</label>
                     <select 
                       value={formData.budget}
                       onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none text-slate-900 dark:text-white"
                     >
-                      <option value="Under $250K">Under $250K USD</option>
+                      <option value="Under $250K">&lt; $250K USD</option>
                       <option value="$250K - $1M">$250K - $1M USD</option>
                       <option value="$1M - $5M">$1M - $5M USD</option>
-                      <option value="$5M - $20M">$5M - $20M USD</option>
-                      <option value="$20M+">$20M+ USD / Mega Scale</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Project Location / Site Coordinates</label>
-                    <input 
-                      required
-                      value={formData.location}
-                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                      type="text" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
-                      placeholder="e.g., Bastos, Yaoundé" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Timeline / Scope Speed</label>
-                    <select 
-                      value={formData.timeline}
-                      onChange={(e) => setFormData({ ...formData, timeline: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white"
-                    >
-                      <option value="Immediate">Immediate Deployment (0-30 days)</option>
-                      <option value="1-3 Months">Pre-Planning phase (1-3 months)</option>
-                      <option value="3-6 Months">Technical study phase (3-6 months)</option>
-                      <option value="6+ Months">Long-term roadmap (6+ months)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Total Built Area (m²)</label>
-                    <input 
-                      required
-                      value={formData.estimatedArea}
-                      onChange={(e) => setFormData({ ...formData, estimatedArea: e.target.value })}
-                      type="number" 
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
-                      placeholder="e.g. 1200" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Structural Material Type</label>
-                    <select 
-                      value={formData.materialsOption}
-                      onChange={(e) => setFormData({ ...formData, materialsOption: e.target.value })}
-                      className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white"
-                    >
-                      <option value="Reinforced Concrete Column Structure">Reinforced Concrete Columns</option>
-                      <option value="Hot-Rolled Steel Frame Structure">Heavy Hot-Rolled Structural Steel</option>
-                      <option value="Hybrid Composite Stress Matrix">Hybrid Concrete-Steel Composite</option>
-                      <option value="Lightweight Timber Frame Profile">Treated Structural Timber & Timber Joists</option>
+                      <option value="$5M - $25M">$5M - $25M USD</option>
+                      <option value="Enterprise $25M+">$25M+ Large Scale EPC</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Detailed Project Briefing</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Project Brief &amp; Site Coordinates</label>
                   <textarea 
-                    required
+                    rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    rows={5} 
-                    className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold uppercase tracking-widest focus:outline-none focus:border-[#F26A36] transition-all text-slate-900 dark:text-white" 
-                    placeholder="Provide a structural description, site dimensions, or specific design constraints..."
-                  ></textarea>
+                    className="w-full bg-slate-50 dark:bg-[#161920] border border-slate-200 dark:border-[#262B37] rounded-xl p-4 text-sm font-bold tracking-tight focus:outline-none text-slate-900 dark:text-white" 
+                    placeholder="Provide details on project location, geotechnical parameters, architectural milestones, and delivery timeline..."
+                  />
                 </div>
+
+                {/* Anti-Robot Equation & Brand Terms */}
+                <AntiRobotEquationTerms
+                  onValidityChange={(valid) => setIsVerified(valid)}
+                  idPrefix="contact-form"
+                />
+
                 <button 
-                  disabled={status === 'loading'}
-                  className="w-full py-5 bg-[#F26A36] text-white font-black uppercase tracking-widest rounded-xl shadow-2xl shadow-[#F26A36]/20 hover:opacity-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  type="submit"
+                  disabled={status === 'loading' || !isVerified}
+                  className="w-full py-5 text-white font-black uppercase tracking-widest rounded-xl shadow-2xl hover:opacity-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  style={{ backgroundColor: brand.primaryColor }}
                 >
                   {status === 'loading' ? (
                     <Loader2 size={18} className="animate-spin" />
@@ -261,51 +221,55 @@ export const ContactPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="space-y-2">
-                 <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Yaoundé HQ</h4>
-                 <p className="text-xs font-bold dark:text-white leading-relaxed">Central District, Tower 2<br />+237 671 063 511</p>
+                 <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">{brand.city} HQ</h4>
+                 <p className="text-xs font-bold dark:text-white leading-relaxed">{brand.hqAddress}<br />{brand.phone1}</p>
               </div>
               <div className="space-y-2">
                  <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Support Hub</h4>
-                 <p id="support-email" className="text-xs font-bold dark:text-white leading-relaxed">24/7 Digital Concierge<br />madecccons@gmail.com</p>
+                 <p id="support-email" className="text-xs font-bold dark:text-white leading-relaxed">24/7 Digital Concierge<br />{brand.primaryEmail}</p>
               </div>
               <div className="space-y-2">
                  <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Operations</h4>
-                 <p className="text-xs font-bold dark:text-white leading-relaxed">WhatsApp Field Hub<br />+237 683 316 486</p>
+                 <p className="text-xs font-bold dark:text-white leading-relaxed">Field Dispatch Hub<br />{brand.phone2 || brand.phone1}</p>
               </div>
             </div>
           </div>
 
           <div className="h-[600px] w-full bg-slate-100 dark:bg-[#161920] rounded-3xl overflow-hidden shadow-2xl relative border border-slate-200 dark:border-[#262B37]">
-            {/* Yaoundé Map Embed */}
+            {/* Map Embed */}
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15923.46881745423!2d11.498877!3d3.848033!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x108bcf7a309a7967%3A0x2d9a6f3b0f7e6f3a!2sYaound%C3%A9%2C%20Cameroon!5e0!3m2!1sen!2scm!4v1715807612345!5m2!1sen!2scm"
+              src={brand.mapEmbedUrl || "https://maps.google.com/maps?q=Mbankolo,Yaounde,Cameroon&t=&z=15&ie=UTF8&iwloc=&output=embed"}
               width="100%"
               height="100%"
               style={{ border: 0 }}
               allowFullScreen={true}
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="MADECC Group Yaoundé Location"
+              referrerPolicy="strict-origin-when-cross-origin"
+              title={`${brand.companyName} Location`}
             />
             
             <div className="absolute bottom-6 left-6 right-6 p-6 bg-white/90 dark:bg-[#0D0F12]/90 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-[#262B37] shadow-xl pointer-events-none">
                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#F26A36]/10 text-[#F26A36] rounded-xl flex items-center justify-center">
+                  <div 
+                    className="w-12 h-12 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: `${brand.primaryColor}15`, color: brand.primaryColor }}
+                  >
                     <MapPin size={24} />
                   </div>
                   <div>
-                    <h4 className="font-black text-sm dark:text-white uppercase tracking-tighter">YAOUNDÉ COMMAND HUB</h4>
-                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Site operations & Executive management</p>
+                    <h4 className="font-black text-sm dark:text-white uppercase tracking-tighter">{brand.companyName} COMMAND HUB</h4>
+                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{brand.hqAddress} — Headquarters</p>
                   </div>
                </div>
                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-white/10 pointer-events-auto">
                  <a 
-                   href="https://maps.google.com/?q=Yaounde,Cameroon" 
+                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${brand.companyName} ${brand.hqAddress} ${brand.city}`)}`}
                    target="_blank" 
                    rel="noopener noreferrer"
-                   className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-[#F26A36] hover:gap-3 transition-all"
+                   className="inline-flex items-center gap-2 text-[10px] font-black uppercase hover:gap-3 transition-all"
+                   style={{ color: brand.primaryColor }}
                  >
-                   View Larger Map <ExternalLink size={12} />
+                   Open in Google Maps <ExternalLink size={12} />
                  </a>
                </div>
             </div>

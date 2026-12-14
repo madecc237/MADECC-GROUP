@@ -29,13 +29,46 @@ import {
   Crop as CropIcon,
   Trash2,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  Calculator,
+  Calendar,
+  Sliders,
+  FileCheck,
+  TrendingUp,
+  Inbox,
+  Sparkles,
+  Code,
+  Database,
+  Key,
+  GraduationCap
 } from 'lucide-react';
 import { CostEstimator } from '../components/CostEstimator';
 import { jsPDF } from 'jspdf';
 import { ImageCropper } from '../components/ImageCropper';
 import { db } from '../services/firebase'; // Assuming firebase service exists
-import { collection, addDoc, serverTimestamp, getDocs, orderBy, query } from 'firebase/firestore';
+import { uploadMediaFile, base64ToBlob } from '../services/mediaService';
+import { collection, addDoc, serverTimestamp, getDocs, orderBy, query, doc, updateDoc, deleteDoc, setDoc, getDoc } from 'firebase/firestore';
+
+// Enterprise Construction Admin Modules
+import { BoqEstimatorAdmin } from '../components/admin/BoqEstimatorAdmin';
+import { AppointmentHandlerAdmin } from '../components/admin/AppointmentHandlerAdmin';
+import { WebsiteCustomizerAdmin } from '../components/admin/WebsiteCustomizerAdmin';
+import { ReportsManagerAdmin } from '../components/admin/ReportsManagerAdmin';
+import { AccountantAdmin } from '../components/admin/AccountantAdmin';
+import { FinancialManagerAdmin } from '../components/admin/FinancialManagerAdmin';
+import { ProjectsManagerAdmin } from '../components/admin/ProjectsManagerAdmin';
+import { BloggerAdmin } from '../components/admin/BloggerAdmin';
+import { InquiriesManagerAdmin } from '../components/admin/InquiriesManagerAdmin';
+import { WhiteLabelManagerAdmin } from '../components/admin/WhiteLabelManagerAdmin';
+import { CompanyProfileAdmin } from '../components/admin/CompanyProfileAdmin';
+import { PagesCmsAdmin } from '../components/admin/PagesCmsAdmin';
+import { MediaLibraryAdmin } from '../components/admin/MediaLibraryAdmin';
+import { ApiPlatformAdmin } from '../components/admin/ApiPlatformAdmin';
+import { SeoSocialAdmin } from '../components/admin/SeoSocialAdmin';
+import { SystemSettingsAdmin } from '../components/admin/SystemSettingsAdmin';
+import { SchoolManagementAdmin } from '../components/admin/SchoolManagementAdmin';
+import { useBrand } from '../context/BrandContext';
+import { CompanyLogo } from '../components/CompanyLogo';
 
 interface ExecutiveDashboardProps {
   role: string;
@@ -44,9 +77,36 @@ interface ExecutiveDashboardProps {
   onLogout: () => void;
 }
 
-type ViewType = 'overview' | 'projects' | 'contracts' | 'signing' | 'employees' | 'invoices' | 'web-content' | 'receipts' | 'security';
+type ViewType = 
+  | 'overview' 
+  | 'company-profile'
+  | 'pages-cms'
+  | 'media-library'
+  | 'api-platform'
+  | 'seo-social'
+  | 'system-settings'
+  | 'school-management'
+  | 'white-label'
+  | 'boq-estimator'
+  | 'appointments'
+  | 'website-customizer'
+  | 'reports-manager'
+  | 'accountant'
+  | 'financial-manager'
+  | 'projects-manager'
+  | 'blogger'
+  | 'inquiries-manager'
+  | 'projects' 
+  | 'contracts' 
+  | 'signing' 
+  | 'employees' 
+  | 'invoices' 
+  | 'web-content' 
+  | 'receipts' 
+  | 'security';
 
 export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, userName, sessionKey, onLogout }) => {
+  const { brand } = useBrand();
   const [activeView, setActiveView] = useState<ViewType>('overview');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -57,6 +117,17 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
   const [selectedMedia, setSelectedMedia] = useState<string | null>(null);
   const [croppingMedia, setCroppingMedia] = useState<string | null>(null);
   const [publishedPosts, setPublishedPosts] = useState<any[]>([]);
+  const [publishedYards, setPublishedYards] = useState<any[]>([]);
+  const [activeContentTab, setActiveContentTab] = useState<'insights' | 'yards' | 'siteContent'>('insights');
+  const [homepageContent, setHomepageContent] = useState<any>({
+    heroTitle: "STRUCTURAL EXECUTION AT SCALE.",
+    heroParagraph: "Central Africa's leading engineering firm for complex infrastructure, industrial towers, and high-modernity residential complexes.",
+    stat1_val: '450+', stat1_lbl: 'Sites Completed',
+    stat2_val: '142', stat2_lbl: 'Active Engineers',
+    stat3_val: '2.5B', stat3_lbl: 'Capital Managed',
+    stat4_val: '99%', stat4_lbl: 'Safety Index'
+  });
+  const [isSavingSiteContent, setIsSavingSiteContent] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -120,8 +191,10 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     date: new Date().toISOString().split('T')[0],
     project: ''
   });
+  const [editingInvoice, setEditingInvoice] = useState<any | null>(null);
 
   const [isAddingReceipt, setIsAddingReceipt] = useState(false);
+  const [editingReceipt, setEditingReceipt] = useState<any | null>(null);
   const [newReceiptForm, setNewReceiptForm] = useState({
     vendor: '',
     category: 'Materials',
@@ -131,9 +204,9 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     project: ''
   });
   const [commandKeys, setCommandKeys] = useState([
-    { id: 'MADECC-X7Y2-91B1', assigned: 'Project Manager', created: '2026-05-01' },
-    { id: 'MADECC-X7Y2-91B2', assigned: 'Site Supervisor', created: '2026-05-05' },
-    { id: 'MADECC-X7Y2-91B3', assigned: 'Procurement Officer', created: '2026-05-10' },
+    { id: 'KRR-X7Y2-91B1', assigned: 'Project Manager', created: '2026-05-01' },
+    { id: 'KRR-X7Y2-91B2', assigned: 'Site Supervisor', created: '2026-05-05' },
+    { id: 'KRR-X7Y2-91B3', assigned: 'Procurement Officer', created: '2026-05-10' },
   ]);
   const [intrusions, setIntrusions] = useState([
     { 
@@ -143,7 +216,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
       location: 'Lagos, NG', 
       ip: '102.244.11.90',
       fingerprint: 'SHA-256-HANDSHAKE-FAIL',
-      details: 'Unauthorized access attempt targeted the Yaoundé Mainframe API. Encryption layers held, but the IP has been permanently blacklisted across all MADECC nodes.'
+      details: 'Unauthorized access attempt targeted the Yaoundé Mainframe API. Encryption layers held, but the IP has been permanently blacklisted across all KRR nodes.'
     }
   ]);
   const [selectedIntrusion, setSelectedIntrusion] = useState<any>(null);
@@ -207,7 +280,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
   };
 
   const generateKey = () => {
-    const newId = `MADECC-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    const newId = `KRR-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
     setCommandKeys(prev => [...prev, { id: newId, assigned: 'Temporary Access', created: new Date().toISOString().split('T')[0] }]);
   };
 
@@ -234,7 +307,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     setTimeout(() => {
       setIsTracing(null);
       setIsTracingStep(0);
-      alert(`TRACE SUCCESSFUL.\n\nDigital Footprint Logged: Session_UUID_X891\nPhysical Location: Sector 4-G, Lagos Industrial Zone.\n\nIntrusion IP ${ip} has been permanently blacklisted across all MADECC nodes.`);
+      alert(`TRACE SUCCESSFUL.\n\nDigital Footprint Logged: Session_UUID_X891\nPhysical Location: Sector 4-G, Lagos Industrial Zone.\n\nIntrusion IP ${ip} has been permanently blacklisted across all KRR nodes.`);
     }, 5000);
   };
 
@@ -245,19 +318,32 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
   };
 
   const menuItems = [
-    { id: 'overview', icon: LayoutDashboard, label: 'Overview', roles: ['CEO', 'PROJECT MANAGER', 'FINANCIAL OFFICER', 'SECRETARY'] },
-    { id: 'projects', icon: Briefcase, label: 'Projects', roles: ['CEO', 'PROJECT MANAGER', 'ENGINEER'] },
-    { id: 'contracts', icon: FileText, label: 'Contracts', roles: ['CEO', 'SECRETARY'] },
-    { id: 'signing', icon: PenTool, label: 'E-Signing', roles: ['CEO', 'SECRETARY'] },
-    { id: 'employees', icon: Users, label: 'Employees', roles: ['CEO', 'SECRETARY'] },
-    { id: 'invoices', icon: BarChart3, label: 'Invoices', roles: ['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'] },
-    { id: 'receipts', icon: Receipt, label: 'Digital Receipts', roles: ['CEO', 'ACCOUNTANT', 'FINANCIAL OFFICER'] },
-    { id: 'web-content', icon: Globe, label: 'Web Content', roles: ['CEO', 'CONTENT EDITOR'] },
+    { id: 'overview', icon: LayoutDashboard, label: 'Overview', roles: ['CEO', 'PROJECT MANAGER', 'FINANCIAL OFFICER', 'SECRETARY', 'GENERAL MANAGER', 'ENGINEER', 'ARCHITECT', 'ACCOUNTANT', 'CONTENT EDITOR'] },
+    { id: 'company-profile', icon: Building2, label: 'Company Profile CMS', roles: ['CEO', 'GENERAL MANAGER', 'CONTENT EDITOR', 'SECRETARY'] },
+    { id: 'pages-cms', icon: Sliders, label: 'Pages & Sections CMS', roles: ['CEO', 'GENERAL MANAGER', 'CONTENT EDITOR'] },
+    { id: 'media-library', icon: ImageIcon, label: 'Media Library (Cloud 2GB)', roles: ['CEO', 'GENERAL MANAGER', 'CONTENT EDITOR', 'PROJECT MANAGER', 'ENGINEER'] },
+    { id: 'api-platform', icon: Code, label: 'Developer API Platform', roles: ['CEO', 'GENERAL MANAGER', 'FINANCIAL OFFICER'] },
+    { id: 'seo-social', icon: Globe, label: 'SEO & Social Media', roles: ['CEO', 'GENERAL MANAGER', 'CONTENT EDITOR'] },
+    { id: 'system-settings', icon: Settings, label: 'Database & Cloud Health', roles: ['CEO', 'GENERAL MANAGER'] },
+    { id: 'school-management', icon: GraduationCap, label: 'School & Academy SMS', roles: ['CEO', 'GENERAL MANAGER', 'SECRETARY', 'ACCOUNTANT', 'FINANCIAL OFFICER', 'CONTENT EDITOR'] },
+    { id: 'white-label', icon: Sparkles, label: 'Client Rebrand & White-Label', roles: ['CEO', 'GENERAL MANAGER', 'CONTENT EDITOR'] },
+    { id: 'boq-estimator', icon: Calculator, label: 'BOQ Estimator', roles: ['CEO', 'PROJECT MANAGER', 'ENGINEER', 'ARCHITECT', 'GENERAL MANAGER'] },
+    { id: 'appointments', icon: Calendar, label: 'Consultations & Bookings', roles: ['CEO', 'SECRETARY', 'PROJECT MANAGER', 'GENERAL MANAGER'] },
+    { id: 'inquiries-manager', icon: Inbox, label: 'Inquiries & RFQs', roles: ['CEO', 'SECRETARY', 'PROJECT MANAGER', 'GENERAL MANAGER', 'FINANCIAL OFFICER'] },
+    { id: 'projects-manager', icon: Building2, label: 'Projects & Portfolio', roles: ['CEO', 'PROJECT MANAGER', 'ENGINEER', 'GENERAL MANAGER'] },
+    { id: 'blogger', icon: PenTool, label: 'Blogger Studio', roles: ['CEO', 'CONTENT EDITOR', 'ENGINEER', 'GENERAL MANAGER'] },
+    { id: 'website-customizer', icon: Sliders, label: 'Website Customizer', roles: ['CEO', 'CONTENT EDITOR', 'GENERAL MANAGER'] },
+    { id: 'reports-manager', icon: FileCheck, label: 'Reports & QA Audits', roles: ['CEO', 'PROJECT MANAGER', 'ENGINEER', 'GENERAL MANAGER'] },
+    { id: 'accountant', icon: Receipt, label: 'Accountant Desk', roles: ['CEO', 'ACCOUNTANT', 'FINANCIAL OFFICER', 'GENERAL MANAGER'] },
+    { id: 'financial-manager', icon: TrendingUp, label: 'Financial Treasury', roles: ['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT', 'GENERAL MANAGER'] },
+    { id: 'contracts', icon: FileText, label: 'Contracts & Legal', roles: ['CEO', 'SECRETARY', 'GENERAL MANAGER'] },
+    { id: 'signing', icon: PenTool, label: 'E-Signing Vault', roles: ['CEO', 'SECRETARY', 'GENERAL MANAGER'] },
+    { id: 'employees', icon: Users, label: 'Staff & HR', roles: ['CEO', 'SECRETARY', 'GENERAL MANAGER'] },
     { id: 'security', icon: ShieldCheck, label: 'Security Terminal', roles: ['CEO'] },
   ];
 
   const exportSecurityAudit = () => {
-    let content = "MADECC COMMAND CENTRAL - SECURITY AUDIT LOG\n\n";
+    let content = "KRR COMMAND CENTRAL - SECURITY AUDIT LOG\n\n";
     securityLogs.forEach(log => {
       content += `[${log.timestamp}] IP: ${log.ip_address} | STATUS: ${log.access_status} | THREAT: ${log.threat_level}\nNOTES: ${log.notes}\n-----------------------------------\n`;
     });
@@ -546,6 +632,52 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     }
   };
 
+  const handleUpdateInvoice = async (id: string, updatedFields: any) => {
+    if (!['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'].includes(role)) return alert('ACCESS DENIED: Fiscal clearance required.');
+    try {
+      const res = await fetch(`/api/executive/invoices/${id}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-command-key': sessionKey 
+        },
+        body: JSON.stringify(updatedFields)
+      });
+      if (res.ok) {
+        setInvoices(prev => prev.map(inv => (inv.id === id || inv.rcpId === id) ? { ...inv, ...updatedFields } : inv));
+        setEditingInvoice(null);
+      } else {
+        const err = await res.json();
+        alert(`Failed to update invoice: ${err.error}`);
+      }
+    } catch (err) {
+      console.error('Update invoice error:', err);
+    }
+  };
+
+  const handleUpdateReceipt = async (id: string, updatedFields: any) => {
+    if (!['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'].includes(role)) return alert('ACCESS DENIED: Fiscal modification denied.');
+    try {
+      const res = await fetch(`/api/executive/receipts/${id}`, {
+        method: 'PATCH',
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-command-key': sessionKey 
+        },
+        body: JSON.stringify(updatedFields)
+      });
+      if (res.ok) {
+        setReceipts(prev => prev.map(rcp => (rcp.id === id || rcp.rcpId === id) ? { ...rcp, ...updatedFields } : rcp));
+        setEditingReceipt(null);
+      } else {
+        const err = await res.json();
+        alert(`Failed to update receipt: ${err.error}`);
+      }
+    } catch (err) {
+      console.error('Update receipt error:', err);
+    }
+  };
+
   // Full Stack Receipts Handlers
   const fetchReceipts = async () => {
     if (!['CEO', 'ACCOUNTANT', 'FINANCIAL OFFICER'].includes(role)) return;
@@ -621,7 +753,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
 
   const fetchPublishedPosts = async () => {
     try {
-      const q = query(collection(db, 'web_posts'), orderBy('createdAt', 'desc'));
+      const q = query(collection(db, 'civilInsights'), orderBy('createdAt', 'desc'));
       const querySnapshot = await getDocs(q);
       const posts = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setPublishedPosts(posts);
@@ -630,30 +762,132 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     }
   };
 
+  const fetchPublishedYards = async () => {
+    try {
+      const q = query(collection(db, 'projectUpdates'), orderBy('createdAt', 'desc'));
+      const querySnapshot = await getDocs(q);
+      const yards = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setPublishedYards(yards);
+    } catch (err) {
+      console.error('Failed to fetch project updates/yards:', err);
+    }
+  };
+
+  const fetchHomepageContent = async () => {
+    try {
+      const docSnap = await getDoc(doc(db, 'siteContent', 'homepage'));
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.contentData) {
+          setHomepageContent(data.contentData);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load siteContent config:', err);
+    }
+  };
+
+  const handleSaveHomepageContent = async () => {
+    setIsSavingSiteContent(true);
+    try {
+      await setDoc(doc(db, 'siteContent', 'homepage'), {
+        sectionName: 'homepage_hero',
+        contentData: homepageContent,
+        updatedAt: serverTimestamp(),
+        updatedBy: userName || 'Content Editor'
+      });
+      alert('Homepage settings published and synchronized.');
+    } catch (err: any) {
+      console.error('Failed to save homepage settings:', err);
+      alert(`Firestore setDoc error: ${err.message || err}`);
+    } finally {
+      setIsSavingSiteContent(false);
+    }
+  };
+
   const handlePublishPost = async () => {
     if (!editingPost.title) return alert('Protocol Error: Title required for indexing.');
     setIsPublishing(true);
     
     try {
+      let imageUrl = selectedMedia || '';
+      
+      // If the media is a newly uploaded base64 from current session's crop
+      if (selectedMedia && selectedMedia.startsWith('data:image/')) {
+        try {
+          const imageBlob = base64ToBlob(selectedMedia);
+          imageUrl = await uploadMediaFile(imageBlob, `media_${Date.now()}.jpg`, userName || 'Content Editor');
+        } catch (uploadErr: any) {
+          console.error('Storage upload failure during publishing:', uploadErr);
+          alert(`Storage Error: Failed to transmit media: ${uploadErr.message || uploadErr}`);
+          setIsPublishing(false);
+          return;
+        }
+      }
+
+      const isNew = editingPost.id === 'new';
+
+      if (activeContentTab === 'yards') {
+        const projectData = {
+          title: editingPost.title,
+          location: editingPost.location || '',
+          category: editingPost.category || 'Commercial',
+          img: imageUrl || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80&w=800',
+          lead: editingPost.lead || 'KRR Inspector',
+          duration: editingPost.duration || 'Flexible',
+          volume: editingPost.volume || 'N/A',
+          steel: editingPost.steel || 'N/A',
+          specs: editingPost.content || '',
+          status: editingPost.status || 'Active',
+          progress: Number(editingPost.progress) || 100,
+          updatedAt: serverTimestamp(),
+        };
+
+        if (isNew) {
+          await addDoc(collection(db, 'projectUpdates'), {
+            ...projectData,
+            createdAt: serverTimestamp(),
+          });
+          alert('New Active Project Yard has been launched.');
+        } else {
+          await updateDoc(doc(db, 'projectUpdates', editingPost.id), projectData);
+          alert('Project Yard specifications successfully updated.');
+        }
+
+        setEditingPost(null);
+        setSelectedMedia(null);
+        fetchPublishedYards();
+        return;
+      }
+
       const postData = {
         title: editingPost.title,
-        content: editingPost.content,
-        author: userName,
-        img: selectedMedia,
+        content: editingPost.content || '',
+        author: userName || 'PR Team Alpha',
+        img: imageUrl,
         category: editingPost.category || 'Innovation',
         status: editingPost.status || 'published',
-        createdAt: serverTimestamp(),
         seoTags: editingPost.title.toLowerCase().replace(/\s+/g, '-'),
+        updatedAt: serverTimestamp(),
       };
 
-      await addDoc(collection(db, 'web_posts'), postData);
-      alert('Post synchronized successfully with public nodes.');
+      if (isNew) {
+        await addDoc(collection(db, 'civilInsights'), {
+          ...postData,
+          createdAt: serverTimestamp(),
+        });
+        alert('Public civil insight publication successfully transmitted.');
+      } else {
+        await updateDoc(doc(db, 'civilInsights', editingPost.id), postData);
+        alert('Civil insight record successfully modified.');
+      }
+
       setEditingPost(null);
       setSelectedMedia(null);
       fetchPublishedPosts();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Publishing failed:', err);
-      alert('Transmission Error: Secure linkage failed.');
+      alert(`Transmission Error: Secure linkage failed: ${err.message || err}`);
     } finally {
       setIsPublishing(false);
     }
@@ -674,6 +908,8 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     fetchProjects();
     fetchContracts();
     fetchPublishedPosts();
+    fetchPublishedYards();
+    fetchHomepageContent();
     fetchEmployees();
     fetchInvoices();
     fetchReceipts();
@@ -687,59 +923,68 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
 
   const filteredMenu = menuItems.filter(item => item.roles.includes(role));
 
-  const generatePDF = (title: string, content: string, isA4Complete: boolean = false) => {
+  const generatePDF = (title: string, content: string, formatType: 'a4' | 'a5' | 'contract' = 'a4') => {
+    const isA5 = formatType === 'a5';
+    
+    // A4 dimensions: 210 x 297 mm
+    // A5 dimensions: 148 x 210 mm
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
-      format: 'a4'
+      format: isA5 ? 'a5' : 'a4'
     });
+    
+    const pageW = isA5 ? 148 : 210;
+    const pageH = isA5 ? 210 : 297;
+    const margin = isA5 ? 15 : 20;
     
     // Header
     doc.setFillColor(242, 106, 54); // #F26A36
-    doc.rect(0, 0, 210, 40, 'F');
+    doc.rect(0, 0, pageW, isA5 ? 25 : 40, 'F');
     
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
+    doc.setFontSize(isA5 ? 11 : 24);
     doc.setFont('helvetica', 'bold');
-    doc.text('MADECC CONSTRUCTION GROUP', 20, 20);
+    doc.text(brand?.companyName || 'KRR GROUP', margin, isA5 ? 12 : 20);
     
-    doc.setFontSize(10);
+    doc.setFontSize(isA5 ? 7 : 10);
     doc.setFont('helvetica', 'normal');
-    doc.text('SECURE EXECUTIVE COMMAND | YAOUNDÉ, CAMEROON', 20, 28);
+    doc.text('SECURE EXECUTIVE COMMAND | YAOUNDÉ, CAMEROON', margin, isA5 ? 17 : 28);
     
     // Body
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(18);
+    doc.setFontSize(isA5 ? 11 : 18);
     doc.setFont('helvetica', 'bold');
-    doc.text(title.toUpperCase(), 20, 55);
+    doc.text(title.toUpperCase(), margin, isA5 ? 38 : 55);
     
-    doc.line(20, 60, 190, 60);
+    doc.line(margin, isA5 ? 42 : 60, pageW - margin, isA5 ? 42 : 60);
     
-    doc.setFontSize(11);
+    doc.setFontSize(isA5 ? 9 : 11);
     doc.setFont('helvetica', 'normal');
-    const lines = doc.splitTextToSize(content, 170);
-    doc.text(lines, 20, 75);
+    const contentW = pageW - (margin * 2);
+    const lines = doc.splitTextToSize(content, contentW);
+    doc.text(lines, margin, isA5 ? 52 : 75);
 
-    if (isA4Complete) {
+    if (formatType === 'contract') {
       // Add signature line for contracts
-      const footerY = 250;
-      doc.line(20, footerY, 80, footerY);
-      doc.text('AUTHORIZED SIGNATURE', 20, footerY + 5);
-      doc.text('CHIEF EXECUTIVE OFFICER', 20, footerY + 10);
+      const footerY = pageH - 47;
+      doc.line(margin, footerY, margin + 60, footerY);
+      doc.text('AUTHORIZED SIGNATURE', margin, footerY + 5);
+      doc.text('CHIEF EXECUTIVE OFFICER', margin, footerY + 10);
       
       if (contractSignature) {
         doc.setFont('courier', 'italic');
         doc.setFontSize(16);
-        doc.text(contractSignature, 25, footerY - 5);
+        doc.text(contractSignature, margin + 5, footerY - 5);
       }
     }
     
     // Footer
-    doc.setFontSize(8);
+    doc.setFontSize(isA5 ? 6 : 8);
     doc.setTextColor(150, 150, 150);
-    doc.text(`Document Identifier: ${Math.random().toString(36).substring(7).toUpperCase()}`, 20, 285);
-    doc.text(`Authenticated Session: ${sessionKey.substring(0, 12)}...`, 20, 290);
-    doc.text(`Page 1 of 1`, 180, 290);
+    doc.text(`Document Identifier: ${Math.random().toString(36).substring(7).toUpperCase()}`, margin, pageH - 12);
+    doc.text(`Authenticated Session: ${sessionKey.substring(0, 12)}...`, margin, pageH - 7);
+    doc.text(`Page 1 of 1`, pageW - margin - 15, pageH - 7);
     
     try {
       doc.save(`${title.replace(/\s+/g, '_').toLowerCase()}.pdf`);
@@ -930,6 +1175,41 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
     }
 
     switch (activeView) {
+      case 'company-profile':
+        return <CompanyProfileAdmin sessionKey={sessionKey} />;
+      case 'pages-cms':
+        return <PagesCmsAdmin sessionKey={sessionKey} />;
+      case 'media-library':
+        return <MediaLibraryAdmin sessionKey={sessionKey} />;
+      case 'api-platform':
+        return <ApiPlatformAdmin sessionKey={sessionKey} />;
+      case 'seo-social':
+        return <SeoSocialAdmin sessionKey={sessionKey} />;
+      case 'system-settings':
+        return <SystemSettingsAdmin sessionKey={sessionKey} />;
+      case 'school-management':
+        return <SchoolManagementAdmin sessionKey={sessionKey} />;
+      case 'white-label':
+        return <WhiteLabelManagerAdmin />;
+      case 'boq-estimator':
+        return <BoqEstimatorAdmin />;
+      case 'appointments':
+        return <AppointmentHandlerAdmin />;
+      case 'website-customizer':
+        return <WebsiteCustomizerAdmin />;
+      case 'reports-manager':
+        return <ReportsManagerAdmin />;
+      case 'accountant':
+        return <AccountantAdmin />;
+      case 'financial-manager':
+        return <FinancialManagerAdmin />;
+      case 'projects-manager':
+        return <ProjectsManagerAdmin />;
+      case 'blogger':
+        return <BloggerAdmin />;
+      case 'inquiries-manager':
+        return <InquiriesManagerAdmin />;
+
       case 'overview':
         const dynamicBudgetsSum = (() => {
           let total = 0;
@@ -1119,42 +1399,118 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                       <div className="space-y-2">
                         <label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2">
                           <PenTool size={10} className="text-[#F26A36]" />
-                          Operational Headline
+                          {activeContentTab === 'yards' ? 'Project Name / Yard Title' : 'Operational Headline'}
                         </label>
                         <input 
                           type="text" 
                           value={editingPost.title}
                           onChange={(e) => setEditingPost({...editingPost, title: e.target.value})}
                           className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-sm font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-800"
-                          placeholder="Headline..."
+                          placeholder={activeContentTab === 'yards' ? "Project Name..." : "Headline..."}
                         />
                       </div>
                       <div className="space-y-2">
                         <label className="text-[10px] font-black uppercase text-slate-500">Node Categorization</label>
                         <select 
-                          value={editingPost.category || 'Innovation'}
+                          value={editingPost.category || (activeContentTab === 'yards' ? 'Commercial' : 'Innovation')}
                           onChange={(e) => setEditingPost({...editingPost, category: e.target.value})}
                           className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-sm text-white focus:border-[#F26A36] focus:outline-none"
                         >
-                          <option>Innovation</option>
-                          <option>Sustainability</option>
-                          <option>Safety</option>
-                          <option>Internal</option>
+                          {activeContentTab === 'yards' ? (
+                            <>
+                              <option value="Commercial">Commercial</option>
+                              <option value="Residential">Residential</option>
+                              <option value="Industrial">Industrial</option>
+                              <option value="Civil Engineering">Civil Engineering</option>
+                            </>
+                          ) : (
+                            <>
+                              <option value="Innovation">Innovation</option>
+                              <option value="Sustainability">Sustainability</option>
+                              <option value="Safety">Safety</option>
+                              <option value="Internal">Internal</option>
+                            </>
+                          )}
                         </select>
                       </div>
                     </div>
 
+                    {activeContentTab === 'yards' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-4 border-t border-[#262B37]/50 pt-6">
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Geographic Location MapPin</label>
+                          <input 
+                            type="text" 
+                            value={editingPost.location || ''}
+                            onChange={(e) => setEditingPost({...editingPost, location: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="E.g., Yaoundé, Central District"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Project Manager / Lead</label>
+                          <input 
+                            type="text" 
+                            value={editingPost.lead || ''}
+                            onChange={(e) => setEditingPost({...editingPost, lead: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="E.g., Dr. Marc-Antoine Dembélé"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Duration Milestone</label>
+                          <input 
+                            type="text" 
+                            value={editingPost.duration || ''}
+                            onChange={(e) => setEditingPost({...editingPost, duration: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="E.g., 22 Months"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Concrete Volume Capacity</label>
+                          <input 
+                            type="text" 
+                            value={editingPost.volume || ''}
+                            onChange={(e) => setEditingPost({...editingPost, volume: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="E.g., 8,400 m³"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Steel Load Tonnage</label>
+                          <input 
+                            type="text" 
+                            value={editingPost.steel || ''}
+                            onChange={(e) => setEditingPost({...editingPost, steel: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="E.g., 1,200 Tons"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] font-black uppercase text-slate-500">Progress Index (%)</label>
+                          <input 
+                            type="number" 
+                            value={editingPost.progress || 100}
+                            onChange={(e) => setEditingPost({...editingPost, progress: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-black uppercase focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-850"
+                            placeholder="100"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     <div className="space-y-2">
                       <label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2">
                         <FileText size={10} className="text-[#F26A36]" />
-                        Deep Analysis (Rich Text)
+                        {activeContentTab === 'yards' ? 'Project Specification details' : 'Deep Analysis (Rich Text)'}
                       </label>
                       <textarea 
                         rows={10}
                         value={editingPost.content}
                         onChange={(e) => setEditingPost({...editingPost, content: e.target.value})}
                         className="w-full bg-[#0D0F12] border border-[#262B37] rounded-2xl p-6 text-sm font-medium leading-relaxed text-slate-300 focus:border-[#F26A36] focus:outline-none transition-all placeholder:text-slate-800 min-h-[300px]"
-                        placeholder="Start typing your article here..."
+                        placeholder={activeContentTab === 'yards' ? "Type structural specifications and Eurocode details..." : "Start typing your article here..."}
                       ></textarea>
                     </div>
                   </div>
@@ -1243,48 +1599,259 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                         <h2 className="text-2xl font-black uppercase tracking-tighter">Content Hub</h2>
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Global Communication Managed</p>
                     </div>
-                    <button 
-                      onClick={() => setEditingPost({ id: 'new', title: '', content: '' })}
-                      className="px-6 py-3 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center gap-3 hover:bg-slate-200 transition-all shadow-xl shadow-white/5 active:scale-95"
+                    {activeContentTab !== 'siteContent' && (
+                      <button 
+                        onClick={() => setEditingPost({ id: 'new', title: '', content: '', category: activeContentTab === 'yards' ? 'Commercial' : 'Innovation' })}
+                        className="px-6 py-3 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded-xl flex items-center gap-3 hover:bg-slate-200 transition-all shadow-xl shadow-white/5 active:scale-95"
+                      >
+                        <PenTool size={16} /> Transmit Update
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Operational Perspective Tab Bar */}
+                  <div className="flex border-b border-[#262B37]/60 pb-1 gap-2">
+                    <button
+                      onClick={() => {
+                        setActiveContentTab('insights');
+                        setEditingPost(null);
+                      }}
+                      className={`px-4 py-2 text-[10px] font-black uppercase tracking-wider border-b-2 transition-all ${activeContentTab === 'insights' ? 'border-[#F26A36] text-[#F26A36]' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
                     >
-                      <PenTool size={16} /> Transmit Update
+                      Civil Insights
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveContentTab('yards');
+                        setEditingPost(null);
+                      }}
+                      className={`px-4 py-2 text-[10px] font-black uppercase tracking-wider border-b-2 transition-all ${activeContentTab === 'yards' ? 'border-[#F26A36] text-[#F26A36]' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                    >
+                      Project Yards & Progress
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveContentTab('siteContent');
+                        setEditingPost(null);
+                      }}
+                      className={`px-4 py-2 text-[10px] font-black uppercase tracking-wider border-b-2 transition-all ${activeContentTab === 'siteContent' ? 'border-[#F26A36] text-[#F26A36]' : 'border-transparent text-slate-500 hover:text-slate-300'}`}
+                    >
+                      General Site Content
                     </button>
                   </div>
 
-                  <div className="space-y-4">
-                    {publishedPosts.map((post: any) => (
-                      <div key={post.id} className="p-6 bg-[#0D0F12] border border-[#262B37] rounded-3xl flex justify-between items-center group cursor-pointer hover:border-[#F26A36]/40 transition-all relative overflow-hidden">
-                        <div className="flex items-center gap-5">
-                            {post.img ? (
-                                <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#262B37]">
-                                    <img src={post.img} alt="" className="w-full h-full object-cover" />
+                  <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 scrollbar-thin">
+                    {activeContentTab === 'insights' ? (
+                      <>
+                        {publishedPosts.map((post: any) => (
+                          <div 
+                            key={post.id} 
+                            onClick={() => {
+                              setEditingPost(post);
+                              setSelectedMedia(post.img);
+                            }}
+                            className="p-6 bg-[#0D0F12] border border-[#262B37] rounded-3xl flex justify-between items-center group cursor-pointer hover:border-[#F26A36]/40 transition-all relative overflow-hidden"
+                          >
+                            <div className="flex items-center gap-5">
+                                {post.img ? (
+                                    <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#262B37] flex-shrink-0">
+                                        <img src={post.img} alt="" className="w-full h-full object-cover" />
+                                    </div>
+                                ) : (
+                                    <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-slate-800 flex-shrink-0">
+                                        <ImageIcon size={24} />
+                                    </div>
+                                )}
+                                <div className="text-left">
+                                    <h4 className="font-bold text-xs uppercase tracking-tight text-white group-hover:text-[#F26A36] transition-colors line-clamp-1">{post.title}</h4>
+                                    <p className="text-[9px] text-[#718096] uppercase font-bold tracking-widest mt-1">
+                                      {post.author || 'PR Team Alpha'} • {post.category}
+                                    </p>
                                 </div>
-                            ) : (
-                                <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-slate-800">
-                                    <ImageIcon size={24} />
-                                </div>
-                            )}
-                            <div>
-                                <h4 className="font-bold uppercase tracking-tight text-white group-hover:text-[#F26A36] transition-colors">{post.title}</h4>
-                                <p className="text-[9px] text-[#718096] uppercase font-bold tracking-widest mt-1">{post.author} • {post.createdAt?.toDate ? post.createdAt.toDate().toLocaleDateString() : 'N/A'}</p>
                             </div>
+                            <div className="flex gap-2">
+                                <button 
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    if (window.confirm('Delete this civil insights entry forever?')) {
+                                      try {
+                                        await deleteDoc(doc(db, 'civilInsights', post.id));
+                                        alert('Document destroyed.');
+                                        fetchPublishedPosts();
+                                      } catch (err: any) {
+                                        alert(`Error: ${err.message}`);
+                                      }
+                                    }
+                                  }}
+                                  className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-500 transition-colors"
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </div>
+                          </div>
+                        ))}
+                        {publishedPosts.length === 0 && (
+                          <div className="p-12 text-center border border-dashed border-[#262B37] rounded-3xl space-y-3 opacity-30">
+                              <AlertTriangle size={32} className="mx-auto" />
+                              <p className="text-[10px] font-black uppercase tracking-widest">No Active Public Insights Found</p>
+                          </div>
+                        )}
+                      </>
+                    ) : activeContentTab === 'yards' ? (
+                      <>
+                        {publishedYards.map((yard: any) => (
+                          <div 
+                            key={yard.id} 
+                            onClick={() => {
+                              setEditingPost({
+                                ...yard,
+                                content: yard.specs || ''
+                              });
+                              setSelectedMedia(yard.img);
+                            }}
+                            className="p-6 bg-[#0D0F12] border border-[#262B37] rounded-3xl flex justify-between items-center group cursor-pointer hover:border-[#F26A36]/40 transition-all relative overflow-hidden"
+                          >
+                            <div className="flex items-center gap-5">
+                                {yard.img ? (
+                                    <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#262B37] flex-shrink-0">
+                                        <img src={yard.img} alt="" className="w-full h-full object-cover" />
+                                    </div>
+                                ) : (
+                                    <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center text-slate-800 flex-shrink-0">
+                                        <ImageIcon size={24} />
+                                    </div>
+                                )}
+                                <div className="text-left">
+                                    <h4 className="font-bold text-xs uppercase tracking-tight text-white group-hover:text-[#F26A36] transition-colors line-clamp-1">{yard.title}</h4>
+                                    <p className="text-[9px] text-[#718096] uppercase font-bold tracking-widest mt-1">
+                                      {yard.location} • Progress: {yard.progress || 100}%
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex gap-2">
+                                <button 
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    if (window.confirm('Delete this active project yard specification forever?')) {
+                                      try {
+                                        await deleteDoc(doc(db, 'projectUpdates', yard.id));
+                                        alert('Project specification removed from registry.');
+                                        fetchPublishedYards();
+                                      } catch (err: any) {
+                                        alert(`Error: ${err.message}`);
+                                      }
+                                    }
+                                  }}
+                                  className="p-2 hover:bg-red-500/10 rounded-lg text-slate-500 hover:text-red-500 transition-colors"
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            </div>
+                          </div>
+                        ))}
+                        {publishedYards.length === 0 && (
+                          <div className="p-12 text-center border border-dashed border-[#262B37] rounded-3xl space-y-3 opacity-30">
+                              <AlertTriangle size={32} className="mx-auto" />
+                              <p className="text-[10px] font-black uppercase tracking-widest">No Active Project Yards Found</p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="space-y-6 pt-2 text-left">
+                        <div>
+                          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Homepage Hero Title</label>
+                          <textarea
+                            value={homepageContent.heroTitle}
+                            onChange={(e) => setHomepageContent({...homepageContent, heroTitle: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36] h-20"
+                            placeholder="STRUCTURAL EXECUTION AT SCALE."
+                          />
                         </div>
-                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button className="p-2 hover:bg-white/5 rounded-lg text-slate-400">
-                                <Monitor size={14} />
-                            </button>
-                            <button className="p-2 hover:bg-white/5 rounded-lg text-slate-400">
-                                <Settings size={14} />
-                            </button>
+                        <div>
+                          <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Homepage Hero Paragraph</label>
+                          <textarea
+                            value={homepageContent.heroParagraph}
+                            onChange={(e) => setHomepageContent({...homepageContent, heroParagraph: e.target.value})}
+                            className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36] h-20"
+                            placeholder="Central Africa's leading engineering firm for complex infrastructure..."
+                          />
                         </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Stat 1 Value</label>
+                            <input
+                              type="text"
+                              value={homepageContent.stat1_val}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat1_val: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36]"
+                            />
+                            <input
+                              type="text"
+                              value={homepageContent.stat1_lbl}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat1_lbl: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-2 mt-1 text-[9px] text-slate-500 focus:outline-none focus:border-[#F26A36]"
+                              placeholder="Stat 1 Label"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Stat 2 Value</label>
+                            <input
+                              type="text"
+                              value={homepageContent.stat2_val}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat2_val: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36]"
+                            />
+                            <input
+                              type="text"
+                              value={homepageContent.stat2_lbl}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat2_lbl: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-2 mt-1 text-[9px] text-slate-500 focus:outline-none focus:border-[#F26A36]"
+                              placeholder="Stat 2 Label"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Stat 3 Value</label>
+                            <input
+                              type="text"
+                              value={homepageContent.stat3_val}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat3_val: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36]"
+                            />
+                            <input
+                              type="text"
+                              value={homepageContent.stat3_lbl}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat3_lbl: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-2 mt-1 text-[9px] text-slate-500 focus:outline-none focus:border-[#F26A36]"
+                              placeholder="Stat 3 Label"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-2">Stat 4 Value</label>
+                            <input
+                              type="text"
+                              value={homepageContent.stat4_val}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat4_val: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#F26A36]"
+                            />
+                            <input
+                              type="text"
+                              value={homepageContent.stat4_lbl}
+                              onChange={(e) => setHomepageContent({...homepageContent, stat4_lbl: e.target.value})}
+                              className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl px-4 py-2 mt-1 text-[9px] text-slate-500 focus:outline-none focus:border-[#F26A36]"
+                              placeholder="Stat 4 Label"
+                            />
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleSaveHomepageContent}
+                          disabled={isSavingSiteContent}
+                          className="w-full py-4 bg-[#F26A36] text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-orange-600 transition-colors disabled:opacity-50 active:scale-95"
+                        >
+                          {isSavingSiteContent ? 'Synchronizing Firestore...' : 'Save Site Copy'}
+                        </button>
                       </div>
-                    ))}
-                    
-                    {publishedPosts.length === 0 && (
-                        <div className="p-12 text-center border border-dashed border-[#262B37] rounded-3xl space-y-3 opacity-30">
-                            <AlertTriangle size={32} className="mx-auto" />
-                            <p className="text-[10px] font-black uppercase tracking-widest">No Active Public Feed Found</p>
-                        </div>
                     )}
                   </div>
                 </div>
@@ -1371,7 +1938,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                   <button 
                     disabled={!contractSignature}
                     onClick={() => {
-                      generatePDF(editingContract.doc, editingContract.boilerplate, true);
+                      generatePDF(editingContract.doc, editingContract.boilerplate, 'contract');
                       setEditingContract(null);
                       setContractSignature('');
                       alert('Contract Signed and Exported successfully.');
@@ -1410,7 +1977,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                         doc: 'Steel_Supplier_NDA.pdf', 
                         req: 'Secretary Approval', 
                         status: 'Requires Review',
-                        boilerplate: 'MUTUAL NON-DISCLOSURE AGREEMENT\n\nRecitals: MADECC Construction Group and Steel-Cam Industries...'
+                        boilerplate: 'MUTUAL NON-DISCLOSURE AGREEMENT\n\nRecitals: KRR Group and Steel-Cam Industries...'
                       }
                     ].map((s, i) => (
                       <div key={i} className="p-4 bg-[#0D0F12] border border-[#262B37] rounded-xl flex items-center justify-between">
@@ -1796,6 +2363,65 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                 </div>
               )}
             </AnimatePresence>
+
+            {role === 'CEO' && (
+              <div className="mb-10 bg-[#161920] border-2 border-dashed border-[#F26A36]/40 rounded-3xl p-8 space-y-6">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#F26A36] animate-pulse"></span>
+                    <h3 className="text-xl font-black uppercase tracking-tight text-white">COMMAND SECURITY KEYS VAULT</h3>
+                  </div>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">
+                    CEO Clearance Required. Provide these secure keys to personnel to activate their duty posts.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {[
+                    { role: 'CEO', name: 'Jean-Paul Ndi', key: 'KRR-CEO-KEY', post: 'KRR Headquarters, Yaoundé' },
+                    { role: 'PROJECT MANAGER', name: 'Bonaventure Kalou', key: 'KRR-PM-KEY', post: 'Yaoundé Site A (Commercial Plaza)' },
+                    { role: 'WEB CONTENT EDITOR', name: 'Alain Belinga', key: 'KRR-EDT-KEY', post: 'Global Public Relations Hub, Yaoundé' },
+                    { role: 'ACCOUNTANT', name: 'Patrick Mboma', key: 'KRR-ACC-KEY', post: 'Central Treasury & Fiscal Audit Office' },
+                    { role: 'SECRETARY', name: 'Rigobert Song', key: 'KRR-SEC-KEY', post: 'KRR Reception & Administrative Division' },
+                    { role: 'FINANCIAL OFFICER', name: 'Marthe Njole', key: 'KRR-FIN-KEY', post: 'Internal Corporate Asset Control Hub' },
+                    { role: 'GENERAL MANAGER', name: 'Samuel Etoo', key: 'KRR-GM-KEY', post: 'Edea Hydro Hub Operations Headquarters' },
+                    { role: 'PROJECTS EXECUTION ENGINEER', name: 'Lauren Etame', key: 'KRR-ENG-KEY', post: 'Douala Site B (Industrial Overpasses)' },
+                    { role: 'ARCHITECT', name: 'Marc-Vivien Foe', key: 'KRR-ARC-KEY', post: 'Kribi Logistic Site Digital Twins CAD Lab' }
+                  ].map((staffItem, idx) => (
+                    <div key={idx} className="bg-[#0D0F12] border border-[#262B37] p-5 rounded-2xl space-y-3 relative overflow-hidden group hover:border-[#F26A36]/50 transition-all">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="text-[9px] text-[#F26A36] font-black uppercase tracking-widest">{staffItem.role}</p>
+                          <h4 className="text-sm font-bold text-white mt-1 uppercase">{staffItem.name}</h4>
+                        </div>
+                        <span className="px-2 py-0.5 bg-[#F26A36]/10 text-[#F26A36] text-[8px] font-black rounded uppercase">Active Key</span>
+                      </div>
+                      <div className="space-y-1 bg-[#161920] p-3 rounded-lg border border-[#262B37]">
+                        <p className="text-[8px] text-slate-500 font-bold uppercase tracking-widest">COMMAND KEY</p>
+                        <div className="flex items-center justify-between gap-2 mt-1">
+                          <code className="text-xs text-white font-mono font-bold selection:bg-[#F26A36] selection:text-white uppercase">
+                            {staffItem.key}
+                          </code>
+                          <button 
+                            onClick={() => {
+                              navigator.clipboard.writeText(staffItem.key);
+                              alert(`Copied key for ${staffItem.name}`);
+                            }}
+                            className="text-[9px] text-[#F26A36] font-bold uppercase hover:underline"
+                          >
+                            Copy
+                          </button>
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-slate-400">
+                        <span className="font-bold text-slate-500 uppercase tracking-widest block text-[8px] mb-0.5">Assigned Duty Post</span>
+                        <span className="italic">"{staffItem.post}"</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {staffList.map((emp, i) => (
                 <div key={i} className="p-6 bg-[#161920] border border-[#262B37] rounded-2xl space-y-4 hover:border-[#F26A36]/50 transition-colors">
@@ -1833,6 +2459,186 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
 
         return (
           <div className="space-y-6">
+            {/* Issue Invoice Modal */}
+            <AnimatePresence>
+              {isAddingInvoice && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+                  <motion.div 
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-md bg-[#161920] border border-[#262B37] p-8 rounded-3xl space-y-6 shadow-2xl relative text-left"
+                  >
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight text-white">Generate Client Invoice</h3>
+                      <p className="text-[9px] text-slate-500 font-bold uppercase">Fiscal authorization & billing deck</p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Client / Agency Name</label>
+                        <input 
+                          type="text" 
+                          value={newInvoiceForm.client}
+                          onChange={(e) => setNewInvoiceForm({...newInvoiceForm, client: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                          placeholder="e.g. Bollore Logistics Douala"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Billing Amount (XAF)</label>
+                        <input 
+                          type="text" 
+                          value={newInvoiceForm.amount}
+                          onChange={(e) => setNewInvoiceForm({...newInvoiceForm, amount: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                          placeholder="e.g. 12,500,000 XAF"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Associated Project</label>
+                        <select 
+                          value={newInvoiceForm.project}
+                          onChange={(e) => setNewInvoiceForm({...newInvoiceForm, project: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="">KRR General Development</option>
+                          <option value="Kribi Cold Logistics Hub">Kribi Cold Logistics Hub</option>
+                          <option value="Logbessou Residential Complex">Logbessou Residential Complex</option>
+                          <option value="Executive Tower Phase II">Executive Tower Phase II</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Due Date</label>
+                        <input 
+                          type="date" 
+                          value={newInvoiceForm.date}
+                          onChange={(e) => setNewInvoiceForm({...newInvoiceForm, date: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Payment Status</label>
+                        <select 
+                          value={newInvoiceForm.status}
+                          onChange={(e) => setNewInvoiceForm({...newInvoiceForm, status: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Paid">Paid</option>
+                          <option value="Overdue">Overdue</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <button 
+                        onClick={() => setIsAddingInvoice(false)}
+                        className="px-5 py-2 bg-white/5 text-[9px] font-black uppercase text-slate-300 rounded-lg hover:bg-white/10"
+                      >
+                        Abort
+                      </button>
+                      <button 
+                        onClick={handleCreateInvoice}
+                        className="px-5 py-2 bg-[#F26A36] text-[9px] font-black uppercase text-white rounded-lg hover:bg-orange-600"
+                      >
+                        Issue Invoice
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
+
+            {/* Edit Invoice Modal */}
+            <AnimatePresence>
+              {editingInvoice && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+                  <motion.div 
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-md bg-[#161920] border border-[#262B37] p-8 rounded-3xl space-y-6 shadow-2xl relative text-left"
+                  >
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight text-white">Edit Client Invoice</h3>
+                      <p className="text-[9px] text-[#F26A36] font-bold uppercase">Invoice: {editingInvoice.id || editingInvoice.rcpId}</p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Client / Agency Name</label>
+                        <input 
+                          type="text" 
+                          value={editingInvoice.client || ''}
+                          onChange={(e) => setEditingInvoice({...editingInvoice, client: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Billing Amount (XAF)</label>
+                        <input 
+                          type="text" 
+                          value={editingInvoice.amount || ''}
+                          onChange={(e) => setEditingInvoice({...editingInvoice, amount: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Associated Project</label>
+                        <select 
+                          value={editingInvoice.project || ''}
+                          onChange={(e) => setEditingInvoice({...editingInvoice, project: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="">KRR General Development</option>
+                          <option value="Kribi Cold Logistics Hub">Kribi Cold Logistics Hub</option>
+                          <option value="Logbessou Residential Complex">Logbessou Residential Complex</option>
+                          <option value="Executive Tower Phase II">Executive Tower Phase II</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Due Date</label>
+                        <input 
+                          type="date" 
+                          value={editingInvoice.date || ''}
+                          onChange={(e) => setEditingInvoice({...editingInvoice, date: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Payment Status</label>
+                        <select 
+                          value={editingInvoice.status || 'Pending'}
+                          onChange={(e) => setEditingInvoice({...editingInvoice, status: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Paid">Paid</option>
+                          <option value="Overdue">Overdue</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <button 
+                        onClick={() => setEditingInvoice(null)}
+                        className="px-5 py-2 bg-white/5 text-[9px] font-black uppercase text-slate-300 rounded-lg hover:bg-white/10"
+                      >
+                        Cancel
+                      </button>
+                      <button 
+                        onClick={() => handleUpdateInvoice(editingInvoice.id || editingInvoice.rcpId, editingInvoice)}
+                        className="px-5 py-2 bg-[#F26A36] text-[9px] font-black uppercase text-white rounded-lg hover:bg-orange-600"
+                      >
+                        Save Updates
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
+
             <div className="bg-[#161920] border border-[#262B37] rounded-3xl overflow-hidden p-8 text-left">
                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8">
                  <div>
@@ -1867,28 +2673,44 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                  </div>
                </div>
                <div className="space-y-4">
-                 {filteredInvoices.map((inv, i) => (
-                   <div key={i} className="flex flex-col md:flex-row md:items-center justify-between p-4 bg-[#0D0F12] border border-[#262B37] rounded-xl hover:bg-white/5 transition-colors gap-4">
-                     <div className="flex items-center gap-4">
-                        <div className="px-3 py-1 bg-white/5 rounded text-[10px] font-mono font-bold text-slate-400">{inv.id}</div>
-                        <div>
-                           <p className="text-sm font-bold uppercase">{inv.client}</p>
-                           <p className="text-[10px] text-[#F26A36] font-black">{inv.amount}</p>
-                        </div>
+                 {filteredInvoices.map((inv, i) => {
+                   const invoiceId = inv.id || inv.rcpId || `INV-2026-${String(i+1).padStart(3, '0')}`;
+                   return (
+                     <div key={invoiceId} className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-[#0D0F12] border border-[#262B37] rounded-2xl hover:border-[#F26A36]/40 transition-all gap-4">
+                       <div className="flex items-center gap-4">
+                          <div className="px-3 py-1.5 bg-white/5 rounded-lg text-[10px] font-mono font-bold text-slate-400">{invoiceId}</div>
+                          <div>
+                             <p className="text-sm font-black uppercase">{inv.client || 'General Client'}</p>
+                             <p className="text-[10px] text-[#F26A36] font-black">{inv.amount}</p>
+                             <p className="text-[8px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Project: {inv.project || 'KRR General Development'}</p>
+                          </div>
+                       </div>
+                       <div className="flex items-center gap-3">
+                          <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase ${inv.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
+                            {inv.status}
+                          </span>
+                          
+                          {['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'].includes(role) && (
+                            <button 
+                              onClick={() => setEditingInvoice(inv)}
+                              title="Edit Details"
+                              className="p-3 bg-white/5 border border-[#262B37] rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                            >
+                              <PenTool size={14} />
+                            </button>
+                          )}
+
+                          <button 
+                            onClick={() => generatePDF(`Invoice ${invoiceId}`, `FISCAL INVOICE VOUCHER\n\nDocument Status: ${inv.status}\nInvoice Reference: ${invoiceId}\nIssue Date: ${inv.date || '2026-05-30'}\nClient Entity: ${inv.client}\nBilled Amount: ${inv.amount}\nProject Scope: ${inv.project || 'KRR general infrastructure'}\n\nAuthorized and compiled under Cameroon Commercial Code. Legal treasury audit copy.`, 'a4')}
+                            title="Export to A4 PDF"
+                            className="p-3 bg-[#F26A36]/10 text-[#F26A36] border border-[#F26A36]/20 rounded-xl hover:bg-[#F26A36] hover:text-white transition-colors"
+                          >
+                            <FileText size={14} />
+                          </button>
+                       </div>
                      </div>
-                     <div className="flex items-center gap-4">
-                        <span className={`px-2 py-0.5 rounded text-[8px] font-black uppercase ${inv.status === 'Paid' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
-                          {inv.status}
-                        </span>
-                        <button 
-                          onClick={() => generatePDF(`Invoice ${inv.id}`, `Client: ${inv.client}\nAmount: ${inv.amount}\nStatus: ${inv.status}`)}
-                          className="p-2 bg-white/5 rounded-lg hover:bg-white/10 transition-colors"
-                        >
-                          <Monitor size={14} />
-                        </button>
-                     </div>
-                   </div>
-                 ))}
+                   );
+                 })}
                  {filteredInvoices.length === 0 && (
                    <div className="py-10 text-center text-slate-500 text-xs font-bold uppercase tracking-widest">
                      No invoices found matching "{invoiceSearch}"
@@ -2006,7 +2828,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                         </div>
                         <h3 className="text-2xl font-black uppercase tracking-tighter text-red-500">Confirm Global Lockout</h3>
                         <p className="text-xs text-slate-400 font-bold uppercase tracking-widest leading-relaxed">
-                          WARNING: This action will sever all external API connections, revoke all active command keys, and isolate the MADECC mainframe. This is a non-transient security event.
+                          WARNING: This action will sever all external API connections, revoke all active command keys, and isolate the KRR mainframe. This is a non-transient security event.
                         </p>
                       </div>
                       <div className="flex gap-4">
@@ -2035,7 +2857,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                         Active AI Command Keys
                       </h3>
                       <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                        {securityLogs.filter(l => l.notes.includes('Command Key')).map((log, idx) => (
+                        {securityLogs.filter(l => l?.notes?.includes('Command Key')).map((log, idx) => (
                            <div key={idx} className="p-3 bg-white/5 border border-white/10 rounded-xl text-[10px] font-mono text-emerald-500/80">
                              {`> [${new Date(log.timestamp).toLocaleTimeString()}] ${log.notes}`}
                            </div>
@@ -2235,7 +3057,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                           value={provisioningForm.email}
                           onChange={(e) => setProvisioningForm(prev => ({ ...prev, email: e.target.value }))}
                           className="w-full bg-[#0D0F12] border border-[#262B37] rounded-xl p-4 text-xs font-mono focus:border-emerald-500 focus:outline-none transition-all"
-                          placeholder="EXECUTIVE_RECIPIENT@MADECC.COM"
+                          placeholder="EXECUTIVE_RECIPIENT@KRRGROUP.ONLINE"
                         />
                       </div>
                       <div className="space-y-2">
@@ -2283,6 +3105,194 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
       case 'receipts':
         return (
           <div className="space-y-8">
+            {/* Create Receipt Modal */}
+            <AnimatePresence>
+              {isAddingReceipt && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+                  <motion.div 
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-md bg-[#161920] border border-[#262B37] p-8 rounded-3xl space-y-6 shadow-2xl relative text-left"
+                  >
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight text-white">Log Digital Receipt</h3>
+                      <p className="text-[9px] text-slate-500 font-bold uppercase">Expense recording & tax deductor deck</p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Vendor / Material Seller</label>
+                        <input 
+                          type="text" 
+                          value={newReceiptForm.vendor}
+                          onChange={(e) => setNewReceiptForm({...newReceiptForm, vendor: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                          placeholder="e.g. TotalEnergies Cameroon"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Receipt Amount (XAF)</label>
+                        <input 
+                          type="text" 
+                          value={newReceiptForm.amount}
+                          onChange={(e) => setNewReceiptForm({...newReceiptForm, amount: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                          placeholder="e.g. 4,500,000 XAF"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Expense Category</label>
+                        <select 
+                          value={newReceiptForm.category}
+                          onChange={(e) => setNewReceiptForm({...newReceiptForm, category: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="Materials">Materials</option>
+                          <option value="Fuel">Fuel</option>
+                          <option value="Logistics">Logistics</option>
+                          <option value="Subcontracting">Subcontracting</option>
+                          <option value="Permits">Permits</option>
+                          <option value="Admin">Admin</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Associated Project</label>
+                        <select 
+                          value={newReceiptForm.project}
+                          onChange={(e) => setNewReceiptForm({...newReceiptForm, project: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="">KRR General Development</option>
+                          <option value="Kribi Cold Logistics Hub">Kribi Cold Logistics Hub</option>
+                          <option value="Logbessou Residential Complex">Logbessou Residential Complex</option>
+                          <option value="Executive Tower Phase II">Executive Tower Phase II</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Expense Date</label>
+                        <input 
+                          type="text" 
+                          value={newReceiptForm.date}
+                          onChange={(e) => setNewReceiptForm({...newReceiptForm, date: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                          placeholder="e.g. May 14, 2026"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <button 
+                        onClick={() => setIsAddingReceipt(false)}
+                        className="px-5 py-2 bg-white/5 text-[9px] font-black uppercase text-slate-300 rounded-lg hover:bg-white/10"
+                      >
+                        Abort
+                      </button>
+                      <button 
+                        onClick={handleCreateReceipt}
+                        className="px-5 py-2 bg-[#F26A36] text-[9px] font-black uppercase text-white rounded-lg hover:bg-orange-600"
+                      >
+                        Log Receipt
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
+
+            {/* Edit Receipt Modal */}
+            <AnimatePresence>
+              {editingReceipt && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 bg-black/70 backdrop-blur-sm">
+                  <motion.div 
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="w-full max-w-md bg-[#161920] border border-[#262B37] p-8 rounded-3xl space-y-6 shadow-2xl relative text-left"
+                  >
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight text-white">Edit Digital Receipt</h3>
+                      <p className="text-[9px] text-[#F26A36] font-bold uppercase">Receipt Ref: {editingReceipt.rcpId || editingReceipt.id}</p>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Vendor Name</label>
+                        <input 
+                          type="text" 
+                          value={editingReceipt.vendor || ''}
+                          onChange={(e) => setEditingReceipt({...editingReceipt, vendor: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Expense Amount (XAF)</label>
+                        <input 
+                          type="text" 
+                          value={editingReceipt.amount || ''}
+                          onChange={(e) => setEditingReceipt({...editingReceipt, amount: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Expense Category</label>
+                        <select 
+                          value={editingReceipt.category || 'Materials'}
+                          onChange={(e) => setEditingReceipt({...editingReceipt, category: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="Materials">Materials</option>
+                          <option value="Fuel">Fuel</option>
+                          <option value="Logistics">Logistics</option>
+                          <option value="Subcontracting">Subcontracting</option>
+                          <option value="Permits">Permits</option>
+                          <option value="Admin">Admin</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Associated Project</label>
+                        <select 
+                          value={editingReceipt.project || ''}
+                          onChange={(e) => setEditingReceipt({...editingReceipt, project: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="">KRR General Development</option>
+                          <option value="Kribi Cold Logistics Hub">Kribi Cold Logistics Hub</option>
+                          <option value="Logbessou Residential Complex">Logbessou Residential Complex</option>
+                          <option value="Executive Tower Phase II">Executive Tower Phase II</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-slate-400 font-black uppercase tracking-widest block mb-1">Validation Status</label>
+                        <select 
+                          value={editingReceipt.status || 'Pending'}
+                          onChange={(e) => setEditingReceipt({...editingReceipt, status: e.target.value})}
+                          className="w-full bg-[#0D0F12] border border-[#262B37] p-3 rounded-lg text-xs font-bold text-white focus:outline-none focus:border-[#F26A36]"
+                        >
+                          <option value="Pending">Pending</option>
+                          <option value="Verified">Verified</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4">
+                      <button 
+                        onClick={() => setEditingReceipt(null)}
+                        className="px-5 py-2 bg-white/5 text-[9px] font-black uppercase text-slate-300 rounded-lg hover:bg-white/10"
+                      >
+                        Cancel
+                      </button>
+                      <button 
+                        onClick={() => handleUpdateReceipt(editingReceipt.rcpId || editingReceipt.id, editingReceipt)}
+                        className="px-5 py-2 bg-[#F26A36] text-[9px] font-black uppercase text-white rounded-lg hover:bg-orange-600"
+                      >
+                        Save Updates
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-6 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl relative overflow-hidden group">
                  <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity"><Wallet size={40} /></div>
@@ -2311,6 +3321,14 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                       <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-1">Digitalized expenditure verification</p>
                     </div>
                     <div className="flex gap-3 w-full md:w-auto">
+                      {['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'].includes(role) && (
+                        <button 
+                          onClick={() => setIsAddingReceipt(true)}
+                          className="px-4 py-2 bg-[#F26A36] text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-orange-600 transition-all"
+                        >
+                          + Log Receipt
+                        </button>
+                      )}
                       <button 
                         onClick={() => {
                           const ledger = "DIGITAL TRANSACTION LEDGER - MAY 2026\n\n" + 
@@ -2318,11 +3336,11 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                             "RCP-8813 | TotalEnergies | 1,200,000 XAF | Pending\n" +
                             "RCP-8814 | Concrete Solutions | 12,000,000 XAF | Verified\n" +
                             "RCP-8815 | Global Office | 450,000 XAF | Verified";
-                          generatePDF('Financial Ledger Export', ledger);
+                          generatePDF('Financial Ledger Export', ledger, 'a4');
                         }}
                         className="px-4 py-2 bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-emerald-500/20 transition-all"
                       >
-                        Export Full Ledger
+                        Export Ledger
                       </button>
                       <div className="relative flex-1 md:flex-initial">
                         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -2332,9 +3350,6 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                           className="w-full bg-[#0D0F12] border border-[#262B37] pl-10 pr-4 py-2 rounded-xl text-[10px] uppercase font-bold focus:border-[#F26A36] focus:outline-none"
                         />
                       </div>
-                      <button className="px-4 py-2 bg-white/5 border border-[#262B37] rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all">
-                        Filter
-                      </button>
                     </div>
                   </div>
 
@@ -2353,7 +3368,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: i * 0.05 }}
                           key={displayId} 
-                          className="p-5 bg-black/40 border border-[#262B37] rounded-2xl flex flex-col md:flex-row md:items-center justify-between group hover:border-[#F26A36]/40 transition-all gap-4"
+                          className="p-5 bg-black/40 border border-[#262B37] rounded-xl flex flex-col md:flex-row md:items-center justify-between group hover:border-[#F26A36]/40 transition-all gap-4"
                         >
                            <div className="flex items-center gap-5">
                               <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center text-slate-400 group-hover:text-[#F26A36] transition-colors">
@@ -2368,22 +3383,40 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
                                     <span className="text-slate-500">{rcp.category}</span>
                                     <span className="text-slate-700">•</span>
                                     <span className="text-slate-500">{displayDate}</span>
+                                    {rcp.project && (
+                                      <>
+                                        <span className="text-slate-700">•</span>
+                                        <span className="text-[#F26A36]">{rcp.project}</span>
+                                      </>
+                                    )}
                                  </div>
                               </div>
                            </div>
 
-                           <div className="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 border-[#262B37] pt-4 md:pt-0">
+                           <div className="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 border-[#262B37] pt-4 md:pt-0">
                               <div className="text-right">
                                  <p className="text-lg font-black text-white font-mono">{rcp.amount}</p>
                                  <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${rcp.status === 'Verified' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}`}>
                                    {rcp.status}
                                  </span>
                               </div>
+
+                              {['CEO', 'FINANCIAL OFFICER', 'ACCOUNTANT'].includes(role) && (
+                                <button 
+                                  onClick={() => setEditingReceipt(rcp)}
+                                  title="Edit Receipt"
+                                  className="p-3 bg-white/5 border border-[#262B37] rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition-all"
+                                >
+                                  <PenTool size={14} />
+                                </button>
+                              )}
+
                               <button 
-                                onClick={() => generatePDF(`Receipt_${displayId}`, `Vendor: ${rcp.vendor}\nCategory: ${rcp.category}\nAmount: ${rcp.amount}\nDate: ${displayDate}\nStatus: ${rcp.status}\n\nMADECC Official Financial Record.`)}
-                                className="p-3 bg-white/5 border border-[#262B37] rounded-xl hover:bg-[#F26A36] hover:text-white transition-all shadow-lg"
+                                onClick={() => generatePDF(`Receipt ${displayId}`, `DIGITAL EXPENDITURE VOUCHER\n\nReceipt Reference: ${displayId}\nVendor Entity: ${rcp.vendor}\nCategory Code: ${rcp.category}\nDisbursed Amount: ${rcp.amount}\nRecord Date: ${displayDate}\nProject Link: ${rcp.project || 'KRR general operations'}\nTreasury Audit Status: ${rcp.status}\n\nOfficially cleared and recorded by fiscal administration. Legal record.`, 'a5')}
+                                title="Export to A5 PDF"
+                                className="p-3 bg-[#F26A36]/5 border border-[#262B37] rounded-xl text-slate-400 hover:text-white hover:bg-[#F26A36] transition-all shadow-lg"
                               >
-                                 <FileText size={18} />
+                                 <FileText size={14} />
                               </button>
                            </div>
                         </motion.div>
@@ -2423,16 +3456,13 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ role, us
         animate={{ width: isSidebarOpen ? 280 : 80 }}
         className="fixed left-0 top-0 h-full bg-[#161920] border-r border-[#262B37] z-50 flex flex-col transition-all duration-300 shadow-2xl"
       >
-        <div className="p-6 flex items-center justify-between border-b border-[#262B37]">
+        <div className="p-5 flex items-center justify-between border-b border-[#262B37]">
           {isSidebarOpen ? (
-            <div className="flex items-center gap-2">
-              <div className="bg-[#F26A36] p-1.5 rounded shadow-lg">
-                <Building2 className="text-white" size={20} />
-              </div>
-              <span className="font-black tracking-tighter text-lg uppercase">MADECC</span>
+            <div className="flex items-center gap-2 overflow-hidden">
+              <CompanyLogo size="sm" showSubtitle={false} />
             </div>
           ) : (
-            <Building2 className="text-[#F26A36] mx-auto" size={24} />
+            <CompanyLogo size="sm" variant="icon" />
           )}
         </div>
 
